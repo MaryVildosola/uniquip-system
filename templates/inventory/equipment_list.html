@@ -1,0 +1,178 @@
+{% extends 'base.html' %}
+{% block title %}Equipment Inventory Registry{% endblock %}
+{% block page_heading %}Equipment Inventory Registry{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body p-3">
+    <!-- Search & Advanced Filter Controls -->
+    <form method="get" class="row g-2 mb-3 align-items-center">
+      <div class="col-lg-4 col-md-6 col-12">
+        <div class="input-group">
+          <span class="input-group-text bg-white" style="border-color: var(--border-color);"><i class="bi bi-search text-muted"></i></span>
+          <input type="text" name="q" class="form-control" placeholder="Search asset code, name, serial, location..." value="{{ q }}">
+        </div>
+      </div>
+      <div class="col-lg-2 col-md-3 col-6">
+        <select name="category" class="form-select" onchange="this.form.submit()">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.pk }}" {% if selected_category == cat.pk|stringformat:"s" %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-3 col-6">
+        <select name="status" class="form-select" onchange="this.form.submit()">
+          <option value="">All Statuses</option>
+          {% for s_val, s_label in statuses %}
+          <option value="{{ s_val }}" {% if selected_status == s_val %}selected{% endif %}>{{ s_label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-3 col-6">
+        <select name="condition" class="form-select" onchange="this.form.submit()">
+          <option value="">All Conditions</option>
+          {% for c_val, c_label in conditions %}
+          <option value="{{ c_val }}" {% if selected_condition == c_val %}selected{% endif %}>{{ c_label }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-lg-2 col-md-3 col-6 text-end">
+        {% if is_custodian_or_admin %}
+        <a href="{% url 'equipment_create' %}" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-1">
+          <i class="bi bi-plus-lg"></i> <span>Add Item</span>
+        </a>
+        {% else %}
+        <button type="submit" class="btn btn-forest w-100">Filter</button>
+        {% endif %}
+      </div>
+    </form>
+
+    <!-- Equipment Data Table with Compact Action Icons -->
+    <div class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+        <thead>
+          <tr>
+            <th>Asset Code</th>
+            <th>Equipment Name / Model</th>
+            <th>Category</th>
+            <th>Location</th>
+            <th>Condition</th>
+            <th>Status</th>
+            <th class="text-end">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for item in page_obj %}
+          <tr class="{% if not item.is_active %}opacity-50 bg-light{% endif %}">
+            <td>
+              <a href="{% url 'equipment_detail' item.pk %}" class="fw-bold text-decoration-none font-monospace" style="color: var(--forest-green);">
+                {{ item.asset_code }}
+              </a>
+              {% if not item.is_active %}
+              <span class="badge-status badge-deactivated ms-1" style="font-size: 0.65rem; padding: 0.15rem 0.45rem;">Inactive</span>
+              {% endif %}
+            </td>
+            <td>
+              <div class="fw-semibold">{{ item.name }}</div>
+              {% if item.serial_number %}<small class="text-muted">SN: {{ item.serial_number }}</small>{% endif %}
+            </td>
+            <td>
+              <span class="badge bg-light text-dark border">
+                <i class="bi {{ item.category.icon|default:'bi-box' }} me-1" style="color: var(--forest-green);"></i>{{ item.category.name }}
+              </span>
+            </td>
+            <td>
+              <span class="small"><i class="bi bi-geo-alt text-muted me-1"></i>{{ item.location }}</span>
+            </td>
+            <td>
+              {% if item.condition == 'Good' %}
+              <span class="badge-status badge-good"><i class="bi bi-check-circle-fill"></i> Good</span>
+              {% elif item.condition == 'Fair' %}
+              <span class="badge-status badge-fair"><i class="bi bi-dash-circle-fill"></i> Fair</span>
+              {% elif item.condition == 'Damaged' %}
+              <span class="badge-status badge-damaged"><i class="bi bi-exclamation-triangle-fill"></i> Damaged</span>
+              {% else %}
+              <span class="badge-status badge-maintenance"><i class="bi bi-wrench-adjustable-circle-fill"></i> {{ item.condition }}</span>
+              {% endif %}
+            </td>
+            <td>
+              {% if item.status == 'Available' %}
+              <span class="badge-status badge-available"><i class="bi bi-check-circle-fill"></i> Available</span>
+              {% elif item.status == 'Reserved' %}
+              <span class="badge-status badge-reserved"><i class="bi bi-clock-fill"></i> Reserved</span>
+              {% elif item.status == 'Borrowed' %}
+              <span class="badge-status badge-borrowed"><i class="bi bi-person-fill"></i> Borrowed</span>
+              {% else %}
+              <span class="badge-status badge-deactivated"><i class="bi bi-slash-circle-fill"></i> {{ item.status }}</span>
+              {% endif %}
+            </td>
+            <td class="text-end">
+              <div class="action-btn-group justify-content-end">
+                <!-- View Details Icon -->
+                <a href="{% url 'equipment_detail' item.pk %}" class="btn-icon btn-icon-view" data-bs-toggle="tooltip" title="View Details">
+                  <i class="bi bi-eye"></i>
+                </a>
+
+                <!-- QR Badge Print Icon -->
+                <a href="{% url 'equipment_qr_badge' item.pk %}" class="btn-icon btn-icon-qr" data-bs-toggle="tooltip" title="Print QR Label">
+                  <i class="bi bi-qr-code"></i>
+                </a>
+
+                {% if is_custodian_or_admin %}
+                <!-- Edit Icon -->
+                <a href="{% url 'equipment_edit' item.pk %}" class="btn-icon btn-icon-edit" data-bs-toggle="tooltip" title="Edit Item">
+                  <i class="bi bi-pencil"></i>
+                </a>
+
+                <!-- Quick Issue Icon (Yellow-Green) -->
+                {% if item.is_available %}
+                <a href="{% url 'issue_equipment' %}?equipment={{ item.pk }}" class="btn-icon btn-icon-issue" data-bs-toggle="tooltip" title="Issue Equipment">
+                  <i class="bi bi-box-arrow-up-right"></i>
+                </a>
+                {% endif %}
+
+                <!-- Soft Deactivate/Reactivate Icon -->
+                <a href="{% url 'equipment_toggle_active' item.pk %}" class="btn-icon {% if item.is_active %}btn-icon-danger{% else %}btn-icon-approve{% endif %}" data-bs-toggle="tooltip" title="{% if item.is_active %}Soft Deactivate{% else %}Reactivate{% endif %}">
+                  <i class="bi bi-{% if item.is_active %}slash-circle{% else %}arrow-repeat{% endif %}"></i>
+                </a>
+                {% else %}
+                <!-- Borrower Quick Reserve Icon -->
+                {% if item.is_available %}
+                <a href="{% url 'reservation_create' %}?equipment={{ item.pk }}" class="btn-icon btn-icon-edit" data-bs-toggle="tooltip" title="Reserve This Item">
+                  <i class="bi bi-calendar-plus"></i>
+                </a>
+                {% endif %}
+                {% endif %}
+              </div>
+            </td>
+          </tr>
+          {% empty %}
+          <tr>
+            <td colspan="7" class="text-center py-5 text-muted">
+              <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
+              No equipment found matching criteria.
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <nav class="mt-3">
+      <ul class="pagination pagination-sm justify-content-end mb-0">
+        {% if page_obj.has_previous %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ q }}&category={{ selected_category }}&status={{ selected_status }}&condition={{ selected_condition }}">Previous</a></li>
+        {% endif %}
+        <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+        {% if page_obj.has_next %}
+        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ q }}&category={{ selected_category }}&status={{ selected_status }}&condition={{ selected_condition }}">Next</a></li>
+        {% endif %}
+      </ul>
+    </nav>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

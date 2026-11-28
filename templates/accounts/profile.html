@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+{% block title %}My Profile{% endblock %}
+{% block page_heading %}User Profile{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex align-items-center justify-content-between">
+        <span class="fw-bold"><i class="bi bi-person-badge me-2" style="color: var(--forest-green);"></i>Profile Information</span>
+        <span class="badge-status badge-active">{{ user.get_role_display }}</span>
+      </div>
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small text-muted">Username</label>
+              <input type="text" class="form-control bg-light" value="{{ user.username }}" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small text-muted">University ID</label>
+              <input type="text" class="form-control bg-light" value="{{ user.student_or_employee_id|default:'N/A' }}" disabled>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">First Name</label>
+              <input type="text" name="first_name" class="form-control" value="{{ user.first_name }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Last Name</label>
+              <input type="text" name="last_name" class="form-control" value="{{ user.last_name }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address</label>
+              <input type="email" name="email" class="form-control" value="{{ user.email }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Contact Number</label>
+              <input type="text" name="contact_number" class="form-control" value="{{ user.contact_number }}">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Department / Unit</label>
+              <input type="text" name="department" class="form-control" value="{{ user.department }}">
+            </div>
+          </div>
+
+          <div class="mt-4 text-end">
+            <button type="submit" class="btn btn-forest px-4">
+              <i class="bi bi-check2 me-1"></i> Save Changes
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

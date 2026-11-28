@@ -1,0 +1,219 @@
+import csv
+from django.contrib.auth.decorators import login_required
+from django.core.paginator import Paginator
+from django.db.models import Count, Q
+from django.http import HttpResponse
+from django.shortcuts import render
+from django.utils import timezone
+from accounts.models import User
+from accounts.permissions import custodian_or_admin_required
+from inventory.models import Equipment, Category
+from reservations.models import Reservation, BorrowingRecord
+from reservations.services import monitor_and_sync_overdue_borrowings
+
+
+def landing_page_view(request):
+    """
+    Public Showcase Landing Page:
+    Showcases system capabilities, separated portals for Borrowers and Custodians/Admins,
+    live available equipment catalog preview, interactive statistics, and direct sign-in entrypoints.
+    """
+    total_equipment = Equipment.objects.filter(is_active=True).count()
+    available_equipment = Equipment.objects.filter(is_active=True, status=Equipment.Status.AVAILABLE).count()
+    borrowed_equipment = Equipment.objects.filter(status=Equipment.Status.BORROWED).count()
+    categories_count = Category.objects.count()
+
+    # Featured equipment for the interactive catalog showcase
+    featured_equipment = Equipment.objects.filter(
+        is_active=True,
+        status=Equipment.Status.AVAILABLE
+    ).select_related('category')[:6]
+    if not featured_equipment.exists():
+        featured_equipment = Equipment.objects.filter(is_active=True).select_related('category')[:6]
+
+    categories = Category.objects.annotate(equipment_count=Count('equipment_items')).all()
+
+    return render(request, 'landing.html', {
+        'total_equipment': total_equipment,
+        'available_equipment': available_equipment,
+        'borrowed_equipment': borrowed_equipment,
+        'categories_count': categories_count,
+        'featured_equipment': featured_equipment,
+        'categories': categories,
+    })
+
+
+@login_required
+def dashboard_view(request):
+    """
+    Main Executive Dashboard for University Equipment System:
+    Inventory balances, active borrowings, utilization rate, overdue monitoring,
+    and recent activity stream.
+    """
+    now = timezone.now()
+    # Trigger background overdue check
+    monitor_and_sync_overdue_borrowings()
+
+    total_equipment = Equipment.objects.count()
+    active_equipment = Equipment.objects.filter(is_active=True).count()
+    available_equipment = Equipment.objects.filter(is_active=True, status=Equipment.Status.AVAILABLE).count()
+    borrowed_equipment = Equipment.objects.filter(status=Equipment.Status.BORROWED).count()
+    reserved_equipment = Equipment.objects.filter(status=Equipment.Status.RESERVED).count()
+    deactivated_equipment = Equipment.objects.filter(is_active=False).count()
+
+    # Utilization rate calculation
+    utilization_rate = 0.0
+    if active_equipment > 0:
+        utilization_rate = round(((borrowed_equipment + reserved_equipment) / active_equipment) * 100, 1)
+
+    # Condition distribution
+    condition_counts = Equipment.objects.values('condition').annotate(count=Count('id')).order_by('-count')
+
+    # Category distribution
+    category_counts = Category.objects.annotate(equipment_count=Count('equipment_items')).order_by('-equipment_count')
+
+    # Active and Overdue borrowings
+    active_borrowings = BorrowingRecord.objects.filter(
+        status__in=[BorrowingRecord.Status.ACTIVE, BorrowingRecord.Status.OVERDUE]
+    ).select_related('equipment', 'borrower').order_by('expected_return_date')
+
+    overdue_borrowings = active_borrowings.filter(
+        expected_return_date__lt=now
+    )
+
+    pending_reservations_count = Reservation.objects.filter(status=Reservation.Status.PENDING).count()
+
+    # User specific data if borrower
+    user_reservations = None
+    user_active_borrowings = None
+    if request.user.is_borrower:
+        user_reservations = Reservation.objects.filter(borrower=request.user).select_related('equipment')[:5]
+        user_active_borrowings = BorrowingRecord.objects.filter(borrower=request.user, returned_at__isnull=True).select_related('equipment')
+
+    # Recent Audit Activity (reservations + issuances + returns)
+    recent_reservations = Reservation.objects.select_related('borrower', 'equipment').order_by('-created_at')[:5]
+    recent_issuances = BorrowingRecord.objects.select_related('borrower', 'equipment', 'issued_by').order_by('-issued_at')[:5]
+    recent_returns = BorrowingRecord.objects.filter(returned_at__isnull=False).select_related('borrower', 'equipment', 'returned_by_custodian').order_by('-returned_at')[:5]
+
+    return render(request, 'reports/dashboard.html', {
+        'total_equipment': total_equipment,
+        'active_equipment': active_equipment,
+        'available_equipment': available_equipment,
+        'borrowed_equipment': borrowed_equipment,
+        'reserved_equipment': reserved_equipment,
+        'deactivated_equipment': deactivated_equipment,
+        'utilization_rate': utilization_rate,
+        'condition_counts': condition_counts,
+        'category_counts': category_counts,
+        'active_borrowings': active_borrowings[:8],
+        'overdue_count': overdue_borrowings.count(),
+        'overdue_borrowings': overdue_borrowings[:5],
+        'pending_reservations_count': pending_reservations_count,
+        'user_reservations': user_reservations,
+        'user_active_borrowings': user_active_borrowings,
+        'recent_reservations': recent_reservations,
+        'recent_issuances': recent_issuances,
+        'recent_returns': recent_returns,
+    })
+
+
+@login_required
+@custodian_or_admin_required
+def audit_history_view(request):
+    """
+    Comprehensive full-transaction audit history view combining reservations and borrowings.
+    """
+    filter_type = request.GET.get('type', 'all')
+    q = request.GET.get('q')
+
+    reservations_qs = Reservation.objects.select_related('borrower', 'equipment', 'reviewed_by').all()
+    borrowings_qs = BorrowingRecord.objects.select_related('borrower', 'equipment', 'issued_by', 'returned_by_custodian').all()
+
+    if q:
+        reservations_qs = reservations_qs.filter(
+            Q(equipment__asset_code__icontains=q) |
+            Q(borrower__username__icontains=q) |
+            Q(purpose__icontains=q)
+        )
+        borrowings_qs = borrowings_qs.filter(
+            Q(equipment__asset_code__icontains=q) |
+            Q(borrower__username__icontains=q)
+        )
+
+    paginator_reservations = Paginator(reservations_qs, 15)
+    page_res = request.GET.get('page_res')
+    reservations_page = paginator_reservations.get_page(page_res)
+
+    paginator_borrowings = Paginator(borrowings_qs, 15)
+    page_bor = request.GET.get('page_bor')
+    borrowings_page = paginator_borrowings.get_page(page_bor)
+
+    return render(request, 'reports/audit_history.html', {
+        'filter_type': filter_type,
+        'q': q or '',
+        'reservations_page': reservations_page,
+        'borrowings_page': borrowings_page,
+    })
+
+
+@login_required
+@custodian_or_admin_required
+def export_inventory_csv_view(request):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="equipment_inventory_{timezone.now().strftime("%Y%m%d_%H%M")}.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow([
+        'Asset Code', 'Equipment Name', 'Category', 'Item Type', 'Serial Number',
+        'Location', 'Condition', 'Status', 'Is Active', 'Created Date'
+    ])
+
+    items = Equipment.objects.select_related('category').all().order_by('asset_code')
+    for item in items:
+        writer.writerow([
+            item.asset_code,
+            item.name,
+            item.category.name if item.category else '',
+            item.item_type,
+            item.serial_number or '',
+            item.location,
+            item.condition,
+            item.status,
+            'Yes' if item.is_active else 'No',
+            item.created_at.strftime('%Y-%m-%d %H:%M')
+        ])
+
+    return response
+
+
+@login_required
+@custodian_or_admin_required
+def export_borrowings_csv_view(request):
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = f'attachment; filename="borrowings_log_{timezone.now().strftime("%Y%m%d_%H%M")}.csv"'
+
+    writer = csv.writer(response)
+    writer.writerow([
+        'Borrowing ID', 'Asset Code', 'Equipment Name', 'Borrower Username', 'Borrower Name',
+        'Issued By', 'Issued At', 'Expected Return', 'Returned At', 'Condition Released',
+        'Condition Returned', 'Status'
+    ])
+
+    records = BorrowingRecord.objects.select_related('equipment', 'borrower', 'issued_by').all().order_by('-issued_at')
+    for rec in records:
+        writer.writerow([
+            rec.pk,
+            rec.equipment.asset_code,
+            rec.equipment.name,
+            rec.borrower.username,
+            rec.borrower.get_full_name(),
+            rec.issued_by.username if rec.issued_by else '',
+            rec.issued_at.strftime('%Y-%m-%d %H:%M') if rec.issued_at else '',
+            rec.expected_return_date.strftime('%Y-%m-%d %H:%M') if rec.expected_return_date else '',
+            rec.returned_at.strftime('%Y-%m-%d %H:%M') if rec.returned_at else 'Not returned',
+            rec.condition_on_release,
+            rec.condition_on_return or '',
+            rec.status
+        ])
+
+    return response

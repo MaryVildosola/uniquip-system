@@ -1,0 +1,153 @@
+{% extends 'base.html' %}
+{% block title %}Reservation #{{ reservation.pk }}{% endblock %}
+{% block page_heading %}Reservation Details #{{ reservation.pk }}{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- Reservation Information Card -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="fw-bold fs-5">Reservation #{{ reservation.pk }}</span>
+          {% if reservation.status == 'Pending' %}
+          <span class="badge-status badge-pending"><i class="bi bi-clock-fill"></i> Pending Review</span>
+          {% elif reservation.status == 'Approved' %}
+          <span class="badge-status badge-approved"><i class="bi bi-check-circle-fill"></i> Approved</span>
+          {% elif reservation.status == 'Rejected' %}
+          <span class="badge-status badge-rejected"><i class="bi bi-x-circle-fill"></i> Rejected</span>
+          {% else %}
+          <span class="badge-status badge-cancelled"><i class="bi bi-slash-circle-fill"></i> {{ reservation.status }}</span>
+          {% endif %}
+        </div>
+        <a href="{% url 'reservation_list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-4">
+          <div class="col-md-6">
+            <small class="text-muted d-block fw-semibold">Borrower Profile</small>
+            <span class="fw-bold fs-6">{{ reservation.borrower.get_full_name|default:reservation.borrower.username }}</span>
+            <div class="small text-muted">{{ reservation.borrower.department|default:"University Member" }} &bull; {{ reservation.borrower.email }}</div>
+          </div>
+          <div class="col-md-6">
+            <small class="text-muted d-block fw-semibold">Requested Booking Schedule</small>
+            <div class="fw-semibold"><i class="bi bi-calendar-event me-1" style="color: var(--forest-green);"></i>{{ reservation.requested_start_date|date:"M d, Y H:i" }}</div>
+            <div class="fw-semibold" style="color: var(--red-orange);"><i class="bi bi-calendar-x me-1"></i>{{ reservation.requested_end_date|date:"M d, Y H:i" }}</div>
+          </div>
+          <div class="col-12">
+            <small class="text-muted d-block fw-semibold">Stated Purpose / Project</small>
+            <div class="p-3 bg-light rounded small border mt-1" style="border-color: var(--border-color) !important;">{{ reservation.purpose }}</div>
+          </div>
+        </div>
+
+        <!-- Review details if reviewed -->
+        {% if reservation.reviewed_by %}
+        <div class="p-3 border rounded mb-3 bg-white" style="border-color: var(--border-color) !important;">
+          <h6 class="fw-bold mb-2 text-dark"><i class="bi bi-journal-check me-2" style="color: var(--forest-green);"></i>Custodian / Admin Review</h6>
+          <div class="row small g-2">
+            <div class="col-md-6">
+              <span class="text-muted">Reviewed By:</span> <strong>{{ reservation.reviewed_by.get_full_name|default:reservation.reviewed_by.username }}</strong>
+            </div>
+            <div class="col-md-6">
+              <span class="text-muted">Review Date:</span> {{ reservation.reviewed_at|date:"M d, Y H:i" }}
+            </div>
+            <div class="col-12 mt-2">
+              <span class="text-muted d-block">Mandatory Review Notes:</span>
+              <div class="p-2 bg-light rounded mt-1 border" style="border-color: var(--border-color) !important;">{{ reservation.review_notes }}</div>
+            </div>
+          </div>
+        </div>
+        {% endif %}
+
+        <!-- Issuance link if approved -->
+        {% if reservation.is_approved and is_custodian_or_admin and not reservation.issuance_record %}
+        <div class="mt-3">
+          <a href="{% url 'issue_equipment' %}?reservation={{ reservation.pk }}" class="btn btn-primary d-inline-flex align-items-center gap-1">
+            <i class="bi bi-box-arrow-up-right"></i> <span>Proceed to Issue Equipment</span>
+          </a>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Review Form Card for Custodian/Admin when Pending -->
+    {% if is_custodian_or_admin and reservation.is_pending %}
+    <div id="review-card" class="card shadow-sm" style="border-color: var(--forest-green-border) !important;">
+      <div class="card-header fw-bold" style="background-color: var(--forest-green-light); color: var(--forest-green-text);">
+        <i class="bi bi-pencil-square me-2"></i>Custodian Review & Decision
+      </div>
+      <div class="card-body p-4">
+        <form method="post" action="{% url 'reservation_review' reservation.pk %}">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Review Decision *</label>
+            <div class="d-flex gap-3">
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="action" id="actionApprove" value="approve" checked>
+                <label class="form-check-label fw-bold" for="actionApprove" style="color: var(--forest-green);">
+                  <i class="bi bi-check-circle-fill me-1"></i> Approve Reservation
+                </label>
+              </div>
+              <div class="form-check">
+                <input class="form-check-input" type="radio" name="action" id="actionReject" value="reject">
+                <label class="form-check-label fw-bold" for="actionReject" style="color: var(--red-orange);">
+                  <i class="bi bi-x-circle-fill me-1"></i> Reject Reservation
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Mandatory Review Notes *</label>
+            <textarea name="review_notes" rows="3" class="form-control" placeholder="Specify approval conditions, safety precautions, or explanation for rejection..." required></textarea>
+            <div class="form-text small">Review notes are required and will be sent as an in-app notification to the borrower.</div>
+          </div>
+
+          <button type="submit" class="btn btn-primary px-4">
+            <i class="bi bi-send me-1"></i> Submit Review Decision
+          </button>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Right Column: Equipment Snapshot -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm text-center">
+      <div class="card-header fw-bold">Equipment Snapshot</div>
+      <div class="card-body p-3">
+        {% if reservation.equipment.qr_code_image %}
+        <div class="p-2 border rounded d-inline-block mb-2 bg-white" style="border-color: var(--border-color) !important;">
+          <img src="{{ reservation.equipment.qr_code_image.url }}" alt="QR" class="img-fluid" style="max-width: 140px;">
+        </div>
+        {% endif %}
+        <div class="font-monospace fw-bold fs-6" style="color: var(--forest-green);">{{ reservation.equipment.asset_code }}</div>
+        <h6 class="fw-bold mt-1 mb-1">{{ reservation.equipment.name }}</h6>
+        <div class="small text-muted"><i class="bi bi-geo-alt me-1" style="color: var(--red-orange);"></i>{{ reservation.equipment.location }}</div>
+
+        <div class="mt-3 pt-3 border-top text-start small" style="border-color: var(--border-color) !important;">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Category:</span>
+            <span class="fw-semibold">{{ reservation.equipment.category.name }}</span>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Condition:</span>
+            <span class="badge-status badge-good">{{ reservation.equipment.condition }}</span>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Status:</span>
+            <span class="badge-status badge-available">{{ reservation.equipment.status }}</span>
+          </div>
+        </div>
+
+        <a href="{% url 'equipment_detail' reservation.equipment.pk %}" class="btn btn-outline-forest btn-sm w-100 mt-3 fw-bold">
+          <i class="bi bi-box-seam me-1"></i> Full Equipment Profile
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

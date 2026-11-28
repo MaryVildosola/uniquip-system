@@ -1,0 +1,150 @@
+{% extends 'base.html' %}
+{% block title %}Transaction Audit Log{% endblock %}
+{% block page_heading %}Transaction & Equipment Audit History{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm mb-4">
+  <div class="card-body p-3">
+    <!-- Header Controls & CSV Export -->
+    <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+      <form method="get" class="d-inline-flex gap-2">
+        <div class="input-group input-group-sm" style="min-width: 280px;">
+          <input type="text" name="q" class="form-control" placeholder="Search asset code, borrower, purpose..." value="{{ q }}">
+          <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-search"></i></button>
+        </div>
+      </form>
+
+      <div class="d-flex gap-2">
+        <a href="{% url 'export_inventory_csv' %}" class="btn btn-outline-forest btn-sm d-inline-flex align-items-center gap-1">
+          <i class="bi bi-download"></i> <span>Export Inventory CSV</span>
+        </a>
+        <a href="{% url 'export_borrowings_csv' %}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+          <i class="bi bi-file-earmark-spreadsheet"></i> <span>Export Borrowings CSV</span>
+        </a>
+      </div>
+    </div>
+
+    <!-- Audit Tabs -->
+    <ul class="nav nav-tabs responsive-tabs mb-3" id="auditTabs" role="tablist">
+      <li class="nav-item">
+        <button class="nav-link active fw-bold" id="borrowings-tab" data-bs-toggle="tab" data-bs-target="#borrowings" type="button" role="tab">
+          <i class="bi bi-arrow-left-right me-1"></i> Issuance & Return Log
+        </button>
+      </li>
+      <li class="nav-item">
+        <button class="nav-link fw-bold" id="reservations-tab" data-bs-toggle="tab" data-bs-target="#reservations" type="button" role="tab">
+          <i class="bi bi-calendar2-check me-1"></i> Reservation History
+        </button>
+      </li>
+    </ul>
+
+    <div class="tab-content" id="auditTabContent">
+      <!-- Tab 1: Borrowings Log -->
+      <div class="tab-pane fade show active" id="borrowings" role="tabpanel">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Asset Code</th>
+                <th>Equipment Name</th>
+                <th>Borrower</th>
+                <th>Issued At</th>
+                <th>Expected Return</th>
+                <th>Returned At</th>
+                <th>Condition Flow</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in borrowings_page %}
+              <tr>
+                <td><code>#{{ b.pk }}</code></td>
+                <td><strong class="font-monospace" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</strong></td>
+                <td class="fw-semibold">{{ b.equipment.name }}</td>
+                <td>{{ b.borrower.get_full_name|default:b.borrower.username }}</td>
+                <td>{{ b.issued_at|date:"Y-m-d H:i" }}</td>
+                <td><span class="{% if b.is_overdue and not b.returned_at %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"Y-m-d H:i" }}</span></td>
+                <td>{{ b.returned_at|date:"Y-m-d H:i"|default:"<span class='text-muted'>Not returned</span>" }}</td>
+                <td>
+                  <span class="badge-status badge-{% if b.condition_on_release == 'Good' %}good{% else %}fair{% endif %}">{{ b.condition_on_release }}</span>
+                  &rarr;
+                  {% if b.condition_on_return %}
+                  <span class="badge-status badge-{% if b.condition_on_return == 'Good' %}good{% elif b.condition_on_return == 'Damaged' %}damaged{% else %}fair{% endif %}">{{ b.condition_on_return }}</span>
+                  {% else %}
+                  <span class="text-muted small">Pending</span>
+                  {% endif %}
+                </td>
+                <td>
+                  {% if b.status == 'Active' %}
+                  <span class="badge-status badge-active">Active</span>
+                  {% elif b.status == 'Overdue' %}
+                  <span class="badge-status badge-overdue">Overdue</span>
+                  {% else %}
+                  <span class="badge-status badge-available">Returned</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="9" class="text-center py-4 text-muted">No borrowing transactions recorded.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Tab 2: Reservations History -->
+      <div class="tab-pane fade" id="reservations" role="tabpanel">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr>
+                <th>Ref #</th>
+                <th>Asset Code</th>
+                <th>Equipment Name</th>
+                <th>Borrower</th>
+                <th>Requested Start</th>
+                <th>Requested End</th>
+                <th>Status</th>
+                <th>Reviewer</th>
+                <th>Review Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in reservations_page %}
+              <tr>
+                <td><code>#{{ r.pk }}</code></td>
+                <td><strong class="font-monospace" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</strong></td>
+                <td class="fw-semibold">{{ r.equipment.name }}</td>
+                <td>{{ r.borrower.get_full_name|default:r.borrower.username }}</td>
+                <td>{{ r.requested_start_date|date:"Y-m-d H:i" }}</td>
+                <td>{{ r.requested_end_date|date:"Y-m-d H:i" }}</td>
+                <td>
+                  {% if r.status == 'Approved' %}
+                  <span class="badge-status badge-approved">Approved</span>
+                  {% elif r.status == 'Rejected' %}
+                  <span class="badge-status badge-rejected">Rejected</span>
+                  {% elif r.status == 'Pending' %}
+                  <span class="badge-status badge-pending">Pending</span>
+                  {% else %}
+                  <span class="badge-status badge-deactivated">{{ r.status }}</span>
+                  {% endif %}
+                </td>
+                <td>{{ r.reviewed_by.username|default:"-" }}</td>
+                <td style="max-width: 220px;" class="text-truncate" title="{{ r.review_notes }}">{{ r.review_notes|default:"-" }}</td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="9" class="text-center py-4 text-muted">No reservations recorded.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Equipment Categories{% endblock %}
+{% block page_heading %}Categories Management{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <div class="col-lg-5">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Add New Category</div>
+      <div class="card-body p-3">
+        <form method="post">
+          {% csrf_token %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Category Name *</label>
+            {{ form.name }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Short Prefix Code *</label>
+            {{ form.code }}
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Bootstrap Icon Class</label>
+            {{ form.icon }}
+            <div class="form-text small">e.g. bi-cpu, bi-camera-video, bi-laptop, bi-sliders</div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Description</label>
+            {{ form.description }}
+          </div>
+          <button type="submit" class="btn btn-primary w-100">
+            <i class="bi bi-plus-lg me-1"></i> Create Category
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-7">
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Configured Categories</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Prefix</th>
+                <th>Total Items</th>
+                <th>Icon</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for cat in categories %}
+              <tr>
+                <td class="fw-semibold">
+                  <i class="bi {{ cat.icon }} me-2" style="color: var(--forest-green);"></i>{{ cat.name }}
+                </td>
+                <td><span class="badge bg-light text-dark border">{{ cat.code }}</span></td>
+                <td>
+                  <span class="badge-status badge-available">{{ cat.equipment_items.count }} items</span>
+                </td>
+                <td><code class="small text-muted">{{ cat.icon }}</code></td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">No categories configured yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

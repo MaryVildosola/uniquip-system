@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>QR Asset Badge - {{ equipment.asset_code }}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <style>
+    body {
+      background-color: #F8F9FA;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 2rem;
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    }
+    .badge-card {
+      width: 100%;
+      max-width: 380px;
+      box-sizing: border-box;
+      background: #FFFFFF;
+      border: 3px solid #6C5CE7;
+      border-radius: 12px;
+      padding: 1.5rem;
+      text-align: center;
+      box-shadow: 0 4px 18px rgba(108, 92, 231, 0.14);
+      position: relative;
+    }
+    .badge-header {
+      font-size: 0.85rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #6C5CE7;
+      border-bottom: 2px solid #6C5CE7;
+      padding-bottom: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .badge-qr img {
+      width: 200px;
+      height: 200px;
+      object-fit: contain;
+    }
+    .badge-code {
+      font-family: monospace;
+      font-weight: 800;
+      font-size: 1.35rem;
+      letter-spacing: 0.05em;
+      color: #6C5CE7;
+      margin-top: 0.5rem;
+    }
+    .badge-name {
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: #1E1B4B;
+      margin-top: 0.25rem;
+    }
+    .badge-meta {
+      font-size: 0.75rem;
+      color: #64748B;
+      margin-top: 0.5rem;
+      border-top: 1px solid #E9E2F3;
+      padding-top: 0.5rem;
+      font-weight: 600;
+    }
+    .btn-print {
+      background: linear-gradient(135deg, #6C5CE7 0%, #5843E0 100%);
+      color: #FFFFFF;
+      border: none;
+      font-weight: 700;
+      box-shadow: 0 4px 12px rgba(108, 92, 231, 0.25);
+    }
+    .btn-print:hover {
+      background: linear-gradient(135deg, #5843E0 0%, #4834D4 100%);
+      color: #FFFFFF;
+    }
+    @media print {
+      body {
+        background: none;
+        padding: 0;
+      }
+      .no-print {
+        display: none !important;
+      }
+      .badge-card {
+        border: 2px solid #000;
+        box-shadow: none;
+        page-break-inside: avoid;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="no-print mb-4 d-flex gap-2">
+    <button onclick="window.print()" class="btn btn-print d-inline-flex align-items-center gap-2">
+      <i class="bi bi-printer"></i> Print Asset Badge
+    </button>
+    <button onclick="window.close()" class="btn btn-outline-secondary">Close</button>
+  </div>
+
+  <div class="badge-card">
+    <div class="badge-header">
+      <i class="bi bi-mortarboard-fill me-1" style="color: #FACC15;"></i> University Equipment Property
+    </div>
+
+    <div class="badge-qr">
+      {% if equipment.qr_code_image %}
+      <img src="{{ equipment.qr_code_image.url }}" alt="QR Code">
+      {% else %}
+      <div class="p-4 border rounded text-muted">No QR image</div>
+      {% endif %}
+    </div>
+
+    <div class="badge-code">{{ equipment.asset_code }}</div>
+    <div class="badge-name">{{ equipment.name }}</div>
+
+    <div class="badge-meta d-flex justify-content-between">
+      <span><strong>Loc:</strong> {{ equipment.location }}</span>
+      <span><strong>Cat:</strong> {{ equipment.category.code }}</span>
+    </div>
+  </div>
+</body>
+</html>

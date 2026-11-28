@@ -1,0 +1,174 @@
+{% extends 'base.html' %}
+{% block title %}{{ equipment.asset_code }} - {{ equipment.name }}{% endblock %}
+{% block page_heading %}Equipment Details{% endblock %}
+
+{% block content %}
+<div class="row g-3">
+  <!-- Left Column: Equipment Profile -->
+  <div class="col-lg-8">
+    <div class="card shadow-sm mb-3">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <span class="font-monospace fw-bold fs-5" style="color: var(--forest-green);">{{ equipment.asset_code }}</span>
+          {% if equipment.is_active %}
+          <span class="badge-status badge-available">Active Unit</span>
+          {% else %}
+          <span class="badge-status badge-deactivated">Deactivated</span>
+          {% endif %}
+        </div>
+        <div class="action-btn-group flex-wrap">
+          {% if is_custodian_or_admin %}
+          <a href="{% url 'equipment_edit' equipment.pk %}" class="btn btn-outline-forest btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-pencil"></i> <span>Edit</span>
+          </a>
+          <a href="{% url 'equipment_toggle_active' equipment.pk %}" class="btn btn-outline-{% if equipment.is_active %}primary{% else %}forest{% endif %} btn-sm">
+            <i class="bi bi-power"></i> <span>{% if equipment.is_active %}Deactivate{% else %}Activate{% endif %}</span>
+          </a>
+          {% endif %}
+          {% if equipment.is_available %}
+          <a href="{% url 'reservation_create' %}?equipment={{ equipment.pk }}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+            <i class="bi bi-calendar-plus"></i> <span>Reserve Item</span>
+          </a>
+          {% endif %}
+        </div>
+      </div>
+      <div class="card-body">
+        <h4 class="fw-bold mb-3" style="color: var(--text-main);">{{ equipment.name }}</h4>
+
+        <div class="row g-3 mb-4">
+          <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block fw-semibold">Category</small>
+            <span class="fw-semibold"><i class="bi {{ equipment.category.icon }} me-1" style="color: var(--forest-green);"></i>{{ equipment.category.name }}</span>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block fw-semibold">Item Sub-Type</small>
+            <span class="fw-semibold">{{ equipment.item_type|default:"Standard" }}</span>
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block fw-semibold">Physical Condition</small>
+            {% if equipment.condition == 'Good' %}
+            <span class="badge-status badge-good"><i class="bi bi-check-circle-fill"></i> Good</span>
+            {% elif equipment.condition == 'Fair' %}
+            <span class="badge-status badge-fair"><i class="bi bi-dash-circle-fill"></i> Fair</span>
+            {% elif equipment.condition == 'Damaged' %}
+            <span class="badge-status badge-damaged"><i class="bi bi-exclamation-triangle-fill"></i> Damaged</span>
+            {% else %}
+            <span class="badge-status badge-maintenance"><i class="bi bi-wrench-adjustable-circle-fill"></i> {{ equipment.condition }}</span>
+            {% endif %}
+          </div>
+          <div class="col-sm-6 col-md-3">
+            <small class="text-muted d-block fw-semibold">Current Status</small>
+            {% if equipment.status == 'Available' %}
+            <span class="badge-status badge-available"><i class="bi bi-check-circle-fill"></i> Available</span>
+            {% elif equipment.status == 'Reserved' %}
+            <span class="badge-status badge-reserved"><i class="bi bi-clock-fill"></i> Reserved</span>
+            {% elif equipment.status == 'Borrowed' %}
+            <span class="badge-status badge-borrowed"><i class="bi bi-person-fill"></i> Borrowed</span>
+            {% else %}
+            <span class="badge-status badge-deactivated">{{ equipment.status }}</span>
+            {% endif %}
+          </div>
+          <div class="col-sm-6 col-md-6">
+            <small class="text-muted d-block fw-semibold">Designated Location</small>
+            <span class="fw-semibold"><i class="bi bi-geo-alt me-1" style="color: var(--red-orange);"></i>{{ equipment.location }}</span>
+          </div>
+          <div class="col-sm-6 col-md-6">
+            <small class="text-muted d-block fw-semibold">Serial Number</small>
+            <code class="text-dark">{{ equipment.serial_number|default:"N/A" }}</code>
+          </div>
+        </div>
+
+        {% if equipment.description %}
+        <div class="mb-3">
+          <label class="form-label small fw-bold text-muted">Description & Specifications</label>
+          <div class="p-3 bg-light rounded border small" style="white-space: pre-wrap; border-color: var(--border-color) !important;">{{ equipment.description }}</div>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Timeline of Recent Activity -->
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Recent Borrowing & Reservation Activity</div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr>
+                <th>Type</th>
+                <th>Borrower</th>
+                <th>Schedule / Period</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in recent_borrowings %}
+              <tr>
+                <td><span class="badge bg-light text-dark border">Borrowing</span></td>
+                <td>{{ b.borrower.get_full_name|default:b.borrower.username }}</td>
+                <td>{{ b.issued_at|date:"M d, Y" }} &rarr; {{ b.expected_return_date|date:"M d, Y" }}</td>
+                <td>
+                  {% if b.status == 'Active' %}
+                  <span class="badge-status badge-active">Active</span>
+                  {% elif b.status == 'Overdue' %}
+                  <span class="badge-status badge-overdue">Overdue</span>
+                  {% else %}
+                  <span class="badge-status badge-available">Returned</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">No recent physical borrowing transactions.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Printable QR Code Badge -->
+  <div class="col-lg-4">
+    <div class="card shadow-sm text-center">
+      <div class="card-header fw-bold">Asset QR Code Label</div>
+      <div class="card-body p-4">
+        {% if equipment.qr_code_image %}
+        <div class="p-3 border rounded bg-white d-inline-block shadow-sm mb-3" style="border-color: var(--border-color) !important;">
+          <img src="{{ equipment.qr_code_image.url }}" alt="QR Code for {{ equipment.asset_code }}" class="img-fluid" style="max-width: 190px;">
+        </div>
+        {% else %}
+        <div class="p-4 bg-light rounded text-muted mb-3 border">No QR code image generated yet.</div>
+        {% endif %}
+
+        <div class="font-monospace fw-bold fs-5 mb-1" style="color: var(--forest-green);">{{ equipment.asset_code }}</div>
+        <div class="small text-muted mb-3">{{ equipment.name }}</div>
+
+        <a href="{% url 'equipment_qr_badge' equipment.pk %}" class="btn btn-outline-forest btn-sm w-100 fw-bold" target="_blank">
+          <i class="bi bi-printer me-1"></i> Print / Download QR Badge
+        </a>
+      </div>
+    </div>
+
+    <!-- Quick Specifications Card -->
+    <div class="card shadow-sm">
+      <div class="card-header fw-bold">Registry Metadata</div>
+      <div class="card-body small p-3">
+        <div class="d-flex justify-content-between py-1 border-bottom" style="border-color: var(--border-color) !important;">
+          <span class="text-muted">Registered Date:</span>
+          <span>{{ equipment.created_at|date:"M d, Y H:i" }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1 border-bottom" style="border-color: var(--border-color) !important;">
+          <span class="text-muted">Last Modified:</span>
+          <span>{{ equipment.updated_at|date:"M d, Y H:i" }}</span>
+        </div>
+        <div class="d-flex justify-content-between py-1">
+          <span class="text-muted">Internal ID:</span>
+          <span>#{{ equipment.pk }}</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

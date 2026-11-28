@@ -1,0 +1,72 @@
+{% extends 'base.html' %}
+{% block title %}Process Equipment Return{% endblock %}
+{% block page_heading %}Process Equipment Return{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-box-arrow-in-down-left me-2" style="color: var(--forest-green);"></i>Equipment Physical Return Inspection</span>
+        <a href="{% url 'issuance_list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+      </div>
+      <div class="card-body p-4">
+        <!-- Item Summary -->
+        <div class="p-3 bg-light rounded border mb-4" style="border-color: var(--border-color) !important;">
+          <div class="row g-2">
+            <div class="col-md-6">
+              <span class="text-muted small d-block">Equipment Item:</span>
+              <strong class="font-monospace" style="color: var(--forest-green);">{{ borrowing.equipment.asset_code }}</strong> &bull; {{ borrowing.equipment.name }}
+            </div>
+            <div class="col-md-6">
+              <span class="text-muted small d-block">Borrower:</span>
+              <strong>{{ borrowing.borrower.get_full_name|default:borrowing.borrower.username }}</strong> ({{ borrowing.borrower.department|default:"N/A" }})
+            </div>
+            <div class="col-md-6">
+              <span class="text-muted small d-block">Issued At:</span>
+              <span>{{ borrowing.issued_at|date:"M d, Y H:i" }} (by {{ borrowing.issued_by.username }})</span>
+            </div>
+            <div class="col-md-6">
+              <span class="text-muted small d-block">Expected Return:</span>
+              <span class="{% if borrowing.is_overdue %}text-danger fw-bold{% endif %}">{{ borrowing.expected_return_date|date:"M d, Y H:i" }}</span>
+            </div>
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small mb-3">
+            {% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Condition upon Physical Return *</label>
+              {{ form.condition_on_return }}
+              <div class="form-text small">If Damaged or Under Maintenance, the equipment will automatically require service before re-booking.</div>
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Custodian Inspection Notes</label>
+              {{ form.return_notes }}
+              <div class="form-text small">Log any cosmetic wear, operational tests, or missing accessories.</div>
+            </div>
+          </div>
+
+          <div class="mt-4 text-end">
+            <a href="{% url 'issuance_list' %}" class="btn btn-outline-secondary me-2">Cancel</a>
+            <button type="submit" class="btn btn-forest px-4">
+              <i class="bi bi-check2-circle me-1"></i> Complete & Restore Availability
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

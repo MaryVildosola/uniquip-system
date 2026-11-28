@@ -1,0 +1,71 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold">{{ title }}</span>
+        <a href="{% url 'reservation_list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i> Back to Reservations
+        </a>
+      </div>
+      <div class="card-body p-4">
+        <!-- Conflict warning note -->
+        <div class="alert p-3 small d-flex align-items-center gap-2 mb-3 border" style="background-color: var(--forest-green-light); border-color: var(--forest-green-border) !important; color: var(--forest-green-text);">
+          <i class="bi bi-shield-check fs-4"></i>
+          <div>
+            <strong>Server-Side Conflict Prevention Active:</strong> Equipment reservations are locked via database transactions. Overlapping schedules for the same equipment will be flagged and prevented automatically.
+          </div>
+        </div>
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small mb-3">
+            {% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Target Equipment *</label>
+              {{ form.equipment }}
+              {% if form.equipment.errors %}<div class="text-danger small mt-1">{{ form.equipment.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Scheduled Start Date & Time *</label>
+              {{ form.requested_start_date }}
+              {% if form.requested_start_date.errors %}<div class="text-danger small mt-1">{{ form.requested_start_date.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Scheduled End Date & Time *</label>
+              {{ form.requested_end_date }}
+              {% if form.requested_end_date.errors %}<div class="text-danger small mt-1">{{ form.requested_end_date.errors.0 }}</div>{% endif %}
+            </div>
+
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Purpose & Academic Project Details *</label>
+              {{ form.purpose }}
+              {% if form.purpose.errors %}<div class="text-danger small mt-1">{{ form.purpose.errors.0 }}</div>{% endif %}
+              <div class="form-text small">Please state the course title, research thesis, or university event requiring this equipment.</div>
+            </div>
+          </div>
+
+          <div class="mt-4 text-end">
+            <a href="{% url 'reservation_list' %}" class="btn btn-outline-secondary me-2">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-calendar2-check me-1"></i> Submit Reservation Request
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

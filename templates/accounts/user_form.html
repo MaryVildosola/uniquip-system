@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }}{% endblock %}
+{% block page_heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold">{{ title }}</span>
+        <a href="{% url 'user_list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i> Back to User List
+        </a>
+      </div>
+      <div class="card-body p-4">
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small mb-3">
+            {% for e in form.non_field_errors %}{{ e }}{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Username *</label>
+              {{ form.username }}
+              {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>{% endif %}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Role Authorization *</label>
+              {{ form.role }}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">First Name</label>
+              {{ form.first_name }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Last Name</label>
+              {{ form.last_name }}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Email Address</label>
+              {{ form.email }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">University ID</label>
+              {{ form.student_or_employee_id }}
+            </div>
+
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Department / College</label>
+              {{ form.department }}
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Contact Number</label>
+              {{ form.contact_number }}
+            </div>
+
+            <div class="col-md-12">
+              <label class="form-label small fw-semibold">Password</label>
+              {{ form.password }}
+              <div class="form-text small">{{ form.password.help_text }}</div>
+            </div>
+
+            <div class="col-12 mt-3">
+              <div class="form-check form-switch">
+                {{ form.is_active }}
+                <label class="form-check-label small fw-semibold" for="{{ form.is_active.id_for_label }}">Active User Account</label>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-4 text-end">
+            <a href="{% url 'user_list' %}" class="btn btn-outline-secondary me-2">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-check-lg me-1"></i> Save User Account
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,348 @@
+from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.core.exceptions import ValidationError
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import render, redirect, get_object_or_404
+from django.utils import timezone
+from accounts.models import User
+from accounts.permissions import custodian_or_admin_required
+from inventory.models import Equipment
+from reservations.forms import (
+    ReservationRequestForm, ReservationReviewForm,
+    IssuanceForm, ReturnProcessingForm
+)
+from reservations.models import Reservation, BorrowingRecord, Notification
+from reservations.services import (
+    create_reservation_with_lock, approve_reservation_service,
+    reject_reservation_service, issue_equipment_service,
+    return_equipment_service, ReservationConflictError,
+    monitor_and_sync_overdue_borrowings
+)
+
+
+@login_required
+def reservation_list_view(request):
+    """
+    Lists reservations with role-scoped data and clean status filter tabs.
+    """
+    queryset = Reservation.objects.select_related('borrower', 'equipment', 'reviewed_by').all()
+
+    # Role scoping: borrowers only see their own
+    if request.user.is_borrower:
+        queryset = queryset.filter(borrower=request.user)
+
+    # Status filter
+    status = request.GET.get('status')
+    if status in [s[0] for s in Reservation.Status.choices]:
+        queryset = queryset.filter(status=status)
+
+    # Search filter
+    q = request.GET.get('q')
+    if q:
+        queryset = queryset.filter(
+            Q(equipment__asset_code__icontains=q) |
+            Q(equipment__name__icontains=q) |
+            Q(borrower__username__icontains=q) |
+            Q(borrower__first_name__icontains=q) |
+            Q(borrower__last_name__icontains=q) |
+            Q(purpose__icontains=q)
+        )
+
+    paginator = Paginator(queryset, 12)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    return render(request, 'reservations/reservation_list.html', {
+        'page_obj': page_obj,
+        'selected_status': status or '',
+        'q': q or '',
+        'statuses': Reservation.Status.choices,
+    })
+
+
+@login_required
+def reservation_create_view(request):
+    """
+    Borrower reservation booking interface with server-side transactional conflict prevention.
+    """
+    initial = {}
+    equipment_id = request.GET.get('equipment')
+    if equipment_id:
+        initial['equipment'] = equipment_id
+
+    if request.method == 'POST':
+        form = ReservationRequestForm(request.POST)
+        if form.is_valid():
+            try:
+                reservation = create_reservation_with_lock(
+                    borrower=request.user,
+                    equipment_id=form.cleaned_data['equipment'].pk,
+                    start_date=form.cleaned_data['requested_start_date'],
+                    end_date=form.cleaned_data['requested_end_date'],
+                    purpose=form.cleaned_data['purpose'],
+                )
+                messages.success(
+                    request,
+                    f"Reservation request #{reservation.pk} submitted successfully! Awaiting Custodian review."
+                )
+                return redirect('reservation_detail', pk=reservation.pk)
+            except ReservationConflictError as e:
+                messages.error(request, str(e))
+                form.add_error(None, str(e))
+            except ValidationError as e:
+                messages.error(request, str(e))
+                form.add_error(None, str(e))
+    else:
+        form = ReservationRequestForm(initial=initial)
+
+    return render(request, 'reservations/reservation_form.html', {
+        'form': form,
+        'title': 'Request Equipment Reservation',
+    })
+
+
+@login_required
+def reservation_detail_view(request, pk):
+    reservation = get_object_or_404(
+        Reservation.objects.select_related('borrower', 'equipment', 'reviewed_by'),
+        pk=pk
+    )
+
+    # Permission check: borrowers can only see their own
+    if request.user.is_borrower and reservation.borrower != request.user:
+        messages.error(request, "Access denied.")
+        return redirect('reservation_list')
+
+    review_form = ReservationReviewForm() if request.user.is_custodian_or_admin and reservation.is_pending else None
+
+    return render(request, 'reservations/reservation_detail.html', {
+        'reservation': reservation,
+        'review_form': review_form,
+    })
+
+
+@login_required
+@custodian_or_admin_required
+def reservation_review_view(request, pk):
+    """
+    Custodian/Administrator approval or rejection endpoint with mandatory review notes.
+    """
+    reservation = get_object_or_404(Reservation, pk=pk)
+
+    if request.method == 'POST':
+        form = ReservationReviewForm(request.POST)
+        if form.is_valid():
+            action = form.cleaned_data['action']
+            notes = form.cleaned_data['review_notes']
+
+            try:
+                if action == 'approve':
+                    approve_reservation_service(reservation.pk, request.user, notes)
+                    messages.success(request, f"Reservation #{reservation.pk} has been APPROVED.")
+                elif action == 'reject':
+                    reject_reservation_service(reservation.pk, request.user, notes)
+                    messages.warning(request, f"Reservation #{reservation.pk} has been REJECTED.")
+            except (ReservationConflictError, ValidationError) as e:
+                messages.error(request, str(e))
+        else:
+            messages.error(request, "Review notes are mandatory to approve or reject a reservation.")
+
+    return redirect('reservation_detail', pk=reservation.pk)
+
+
+@login_required
+def reservation_cancel_view(request, pk):
+    reservation = get_object_or_404(Reservation, pk=pk)
+
+    # Only borrower owner or staff can cancel
+    if reservation.borrower != request.user and not request.user.is_custodian_or_admin:
+        messages.error(request, "Access denied.")
+        return redirect('reservation_list')
+
+    if reservation.status != Reservation.Status.PENDING:
+        messages.error(request, f"Cannot cancel reservation in '{reservation.status}' state.")
+        return redirect('reservation_detail', pk=reservation.pk)
+
+    reservation.status = Reservation.Status.CANCELLED
+    reservation.save(update_fields=['status', 'updated_at'])
+    messages.info(request, f"Reservation #{reservation.pk} has been cancelled.")
+    return redirect('reservation_detail', pk=reservation.pk)
+
+
+# ==========================================
+# Issuance & Return Management
+# ==========================================
+
+@login_required
+def issuance_list_view(request):
+    """
+    Lists equipment borrowings (active, returned, overdue) with automatic overdue synchronization.
+    """
+    # Background sync overdue items when loading the list
+    monitor_and_sync_overdue_borrowings()
+
+    queryset = BorrowingRecord.objects.select_related(
+        'equipment', 'borrower', 'issued_by', 'returned_by_custodian'
+    ).all()
+
+    if request.user.is_borrower:
+        queryset = queryset.filter(borrower=request.user)
+
+    status = request.GET.get('status')
+    if status in [s[0] for s in BorrowingRecord.Status.choices]:
+        queryset = queryset.filter(status=status)
+
+    q = request.GET.get('q')
+    if q:
+        queryset = queryset.filter(
+            Q(equipment__asset_code__icontains=q) |
+            Q(equipment__name__icontains=q) |
+            Q(borrower__username__icontains=q) |
+            Q(borrower__first_name__icontains=q) |
+            Q(borrower__last_name__icontains=q)
+        )
+
+    paginator = Paginator(queryset, 12)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    return render(request, 'reservations/issuance_list.html', {
+        'page_obj': page_obj,
+        'selected_status': status or '',
+        'q': q or '',
+        'statuses': BorrowingRecord.Status.choices,
+    })
+
+
+@login_required
+@custodian_or_admin_required
+def issue_equipment_view(request):
+    """
+    Release equipment to borrower (supports direct release or fulfilling an approved reservation).
+    """
+    reservation_id = request.GET.get('reservation')
+    equipment_id = request.GET.get('equipment')
+    reservation = None
+
+    initial = {
+        'condition_on_release': Equipment.Condition.GOOD,
+        'expected_return_date': timezone.now() + timezone.timedelta(days=1),
+    }
+
+    if reservation_id:
+        reservation = get_object_or_404(Reservation, pk=reservation_id)
+        equipment_id = reservation.equipment_id
+        initial['borrower'] = reservation.borrower
+        initial['expected_return_date'] = reservation.requested_end_date
+
+    selected_equipment = None
+    if equipment_id:
+        selected_equipment = get_object_or_404(Equipment, pk=equipment_id)
+        initial['condition_on_release'] = selected_equipment.condition
+
+    if request.method == 'POST':
+        form = IssuanceForm(request.POST)
+        if form.is_valid():
+            try:
+                borrowing = issue_equipment_service(
+                    equipment_id=selected_equipment.pk if selected_equipment else int(request.POST.get('equipment_id')),
+                    borrower=form.cleaned_data['borrower'],
+                    issued_by=request.user,
+                    expected_return_date=form.cleaned_data['expected_return_date'],
+                    condition_on_release=form.cleaned_data['condition_on_release'],
+                    release_notes=form.cleaned_data['release_notes'],
+                    reservation_id=reservation.pk if reservation else None,
+                )
+                messages.success(
+                    request,
+                    f"Equipment '{borrowing.equipment.asset_code}' released successfully to {borrowing.borrower.get_full_name() or borrowing.borrower.username}."
+                )
+                return redirect('issuance_list')
+            except ValidationError as e:
+                messages.error(request, str(e))
+                form.add_error(None, str(e))
+    else:
+        form = IssuanceForm(initial=initial)
+
+    available_equipment = Equipment.objects.filter(is_active=True).exclude(status=Equipment.Status.BORROWED)
+
+    return render(request, 'reservations/issuance_form.html', {
+        'form': form,
+        'reservation': reservation,
+        'selected_equipment': selected_equipment,
+        'available_equipment': available_equipment,
+    })
+
+
+@login_required
+@custodian_or_admin_required
+def return_equipment_view(request, pk):
+    """
+    Processes physical return, records condition, and updates inventory status.
+    """
+    borrowing = get_object_or_404(
+        BorrowingRecord.objects.select_related('equipment', 'borrower'),
+        pk=pk
+    )
+
+    if borrowing.status == BorrowingRecord.Status.RETURNED:
+        messages.info(request, f"Borrowing record #{borrowing.pk} was already marked as returned.")
+        return redirect('issuance_list')
+
+    if request.method == 'POST':
+        form = ReturnProcessingForm(request.POST)
+        if form.is_valid():
+            try:
+                return_equipment_service(
+                    borrowing_id=borrowing.pk,
+                    returned_by_custodian=request.user,
+                    condition_on_return=form.cleaned_data['condition_on_return'],
+                    return_notes=form.cleaned_data['return_notes'],
+                )
+                messages.success(
+                    request,
+                    f"Equipment '{borrowing.equipment.asset_code}' marked as RETURNED. Inventory availability restored."
+                )
+                return redirect('issuance_list')
+            except ValidationError as e:
+                messages.error(request, str(e))
+    else:
+        form = ReturnProcessingForm(initial={'condition_on_return': borrowing.equipment.condition})
+
+    return render(request, 'reservations/return_form.html', {
+        'borrowing': borrowing,
+        'form': form,
+    })
+
+
+# ==========================================
+# In-App Notifications
+# ==========================================
+
+@login_required
+def notification_list_view(request):
+    notifications = Notification.objects.filter(recipient=request.user).order_by('-created_at')
+    paginator = Paginator(notifications, 20)
+    page_number = request.GET.get('page')
+    page_obj = paginator.get_page(page_number)
+
+    return render(request, 'reservations/notifications.html', {
+        'page_obj': page_obj,
+    })
+
+
+@login_required
+def notification_mark_read_view(request, pk=None):
+    if pk:
+        notification = get_object_or_404(Notification, pk=pk, recipient=request.user)
+        notification.is_read = True
+        notification.save(update_fields=['is_read'])
+        if notification.action_url:
+            return redirect(notification.action_url)
+    else:
+        # Mark all read
+        Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
+        messages.success(request, "All notifications marked as read.")
+
+    return redirect('notification_list')

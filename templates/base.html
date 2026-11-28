@@ -1,0 +1,219 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Dashboard{% endblock %} - University Equipment Management System</title>
+  
+  <!-- Google Fonts: Plus Jakarta Sans for clean, modern HCI typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Bootstrap 5 CSS -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <!-- Bootstrap Icons -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <!-- Custom App Styles (Lavender, Royal Violet, and Sunlit Peach) -->
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block extra_css %}{% endblock %}
+</head>
+<body>
+  {% if request.user.is_authenticated %}
+  <!-- Mobile Sidebar Backdrop Overlay -->
+  <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+  <!-- Sidebar Navigation (Deep Twilight Violet #1E1B4B) -->
+  <aside id="sidebar">
+    <div class="brand">
+      <div class="d-inline-flex align-items-center justify-content-center rounded-3 p-2" style="background-color: rgba(255, 255, 255, 0.15);">
+        <i class="bi bi-mortarboard-fill"></i>
+      </div>
+      <div>
+        <div style="line-height: 1.15; font-size: 1.15rem; font-weight: 800;">UnivEquip</div>
+        <small style="font-size: 0.65rem; color: #DDD6FE; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;">Inventory & Borrowing</small>
+      </div>
+      <button id="sidebar-close" class="btn btn-link text-white p-1 ms-auto d-lg-none text-decoration-none" aria-label="Close Navigation">
+        <i class="bi bi-x-lg fs-5"></i>
+      </button>
+    </div>
+
+    <div class="sidebar-nav">
+      <div class="nav-section-title">Core Operations</div>
+      <ul class="nav flex-column mb-auto">
+        <li class="nav-item">
+          <a href="{% url 'dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+            <i class="bi bi-grid-1x2"></i> <span>Dashboard</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'equipment_list' %}" class="nav-link {% if 'inventory' in request.path and 'category' not in request.path %}active{% endif %}">
+            <i class="bi bi-box-seam"></i> <span>Equipment Registry</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'reservation_list' %}" class="nav-link {% if request.resolver_match.url_name in 'reservation_list,reservation_create,reservation_detail' %}active{% endif %}">
+            <i class="bi bi-calendar2-check"></i> <span>Reservations</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'issuance_list' %}" class="nav-link {% if 'borrowings' in request.path %}active{% endif %}">
+            <i class="bi bi-arrow-left-right"></i> <span>Issuance & Returns</span>
+          </a>
+        </li>
+
+        {% if is_custodian_or_admin %}
+        <div class="nav-section-title">System Administration</div>
+        <li class="nav-item">
+          <a href="{% url 'category_list' %}" class="nav-link {% if 'categories' in request.path %}active{% endif %}">
+            <i class="bi bi-tags"></i> <span>Categories</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'user_list' %}" class="nav-link {% if 'users' in request.path %}active{% endif %}">
+            <i class="bi bi-people"></i> <span>User Accounts</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="{% url 'audit_history' %}" class="nav-link {% if 'audit' in request.path %}active{% endif %}">
+            <i class="bi bi-clock-history"></i> <span>Audit History</span>
+          </a>
+        </li>
+        {% endif %}
+
+        <div class="nav-section-title">Developer & Mobile API</div>
+        <li class="nav-item">
+          <a href="{% url 'landing' %}" class="nav-link">
+            <i class="bi bi-house-door"></i> <span>Public Showcase</span>
+          </a>
+        </li>
+        <li class="nav-item">
+          <a href="/api/docs/" target="_blank" class="nav-link">
+            <i class="bi bi-code-slash"></i> <span>Swagger Docs</span> <i class="bi bi-box-arrow-up-right ms-auto" style="font-size: 0.75rem;"></i>
+          </a>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Sidebar User Footer -->
+    <div class="sidebar-footer">
+      <div class="d-flex align-items-center gap-2">
+        <div class="rounded-circle d-flex align-items-center justify-content-center fw-bold text-white shadow-sm" style="width: 36px; height: 36px; font-size: 0.9rem; background-color: rgba(255, 255, 255, 0.2);">
+          {{ request.user.username|slice:":1"|upper }}
+        </div>
+        <div class="overflow-hidden" style="line-height: 1.25;">
+          <div class="text-white small text-truncate fw-bold">{{ request.user.get_full_name|default:request.user.username }}</div>
+          <span class="badge" style="font-size: 0.65rem; background-color: var(--yellow-green); color: var(--yellow-green-text); font-weight: 700;">
+            {{ user_role_label }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Main Content Wrapper -->
+  <main id="main-content">
+    <!-- Top Header Bar -->
+    <header class="top-navbar">
+      <div class="d-flex align-items-center gap-2 gap-sm-3 min-w-0" style="min-width: 0; flex: 1 1 auto;">
+        <button id="sidebar-toggle" class="btn btn-outline-secondary btn-icon d-lg-none flex-shrink-0" type="button" aria-label="Toggle Navigation">
+          <i class="bi bi-list fs-5"></i>
+        </button>
+        <h5 class="mb-0 fw-bold text-truncate" style="color: var(--text-main); font-size: clamp(0.95rem, 2.2vw, 1.25rem);">{% block page_heading %}Dashboard{% endblock %}</h5>
+      </div>
+
+      <div class="d-flex align-items-center gap-2 gap-sm-3 flex-shrink-0">
+        <!-- Primary CTA Buttons (Royal Violet Gradient) -->
+        {% if is_custodian_or_admin %}
+        <a href="{% url 'equipment_create' %}" class="btn btn-sm btn-primary d-none d-md-inline-flex align-items-center gap-1">
+          <i class="bi bi-plus-lg"></i> <span>Add Equipment</span>
+        </a>
+        <a href="{% url 'issue_equipment' %}" class="btn btn-sm btn-outline-forest d-none d-md-inline-flex align-items-center gap-1">
+          <i class="bi bi-box-arrow-up-right"></i> <span>Issue Item</span>
+        </a>
+        {% else %}
+        <a href="{% url 'reservation_create' %}" class="btn btn-sm btn-primary d-none d-md-inline-flex align-items-center gap-1">
+          <i class="bi bi-calendar-plus"></i> <span>Request Reservation</span>
+        </a>
+        {% endif %}
+
+        <!-- In-App Notification Bell -->
+        <a href="{% url 'notification_list' %}" class="btn btn-outline-secondary btn-icon position-relative" title="Notifications">
+          <i class="bi bi-bell"></i>
+          {% if unread_notifications_count > 0 %}
+          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="font-size: 0.65rem; background-color: var(--red-orange); color: #FFFFFF;">
+            {{ unread_notifications_count }}
+          </span>
+          {% endif %}
+        </a>
+
+        <!-- User Dropdown Menu -->
+        <div class="dropdown">
+          <button class="btn btn-light dropdown-toggle d-flex align-items-center gap-2 border" type="button" data-bs-toggle="dropdown" aria-expanded="false" style="border-color: var(--border-color) !important;">
+            <i class="bi bi-person-circle" style="color: var(--forest-green);"></i>
+            <span class="d-none d-sm-inline small fw-semibold" style="color: var(--text-main);">{{ request.user.username }}</span>
+          </button>
+          <ul class="dropdown-menu dropdown-menu-end shadow-sm border" style="border-color: var(--border-color) !important;">
+            <li><h6 class="dropdown-header text-muted">{{ request.user.email|default:"Authenticated" }}</h6></li>
+            <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person me-2 text-muted"></i>My Profile</a></li>
+            <li><a class="dropdown-item" href="{% url 'notification_list' %}"><i class="bi bi-bell me-2 text-muted"></i>Notifications</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><a class="dropdown-item text-danger fw-semibold" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+          </ul>
+        </div>
+      </div>
+    </header>
+
+    <!-- Global Messages / Dismissible Alerts -->
+    {% if messages %}
+    <div class="mb-3">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show d-flex align-items-center justify-content-between py-2 px-3 shadow-sm border" role="alert">
+        <div class="d-flex align-items-center gap-2">
+          {% if message.tags == 'success' %}
+          <i class="bi bi-check-circle-fill" style="color: var(--forest-green);"></i>
+          {% elif message.tags == 'error' or message.tags == 'danger' %}
+          <i class="bi bi-exclamation-octagon-fill" style="color: var(--red-orange);"></i>
+          {% elif message.tags == 'warning' %}
+          <i class="bi bi-exclamation-triangle-fill" style="color: var(--golden-yellow-text);"></i>
+          {% else %}
+          <i class="bi bi-info-circle-fill text-info"></i>
+          {% endif %}
+          <span class="fw-semibold small">{{ message }}</span>
+        </div>
+        <button type="button" class="btn-close ms-2" data-bs-dismiss="alert" aria-label="Close" style="padding: 0.75rem;"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Page Content Slot -->
+    {% block content %}{% endblock %}
+  </main>
+  {% else %}
+  <!-- Unauthenticated Views (Login, Register) -->
+  <main class="py-5 auth-page-bg" style="min-height: 100vh;">
+    {% if messages %}
+    <div class="container" style="max-width: 480px;">
+      {% for message in messages %}
+      <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show shadow-sm" role="alert">
+        {{ message }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% block auth_content %}{% endblock %}
+  </main>
+  {% endif %}
+
+  <!-- Bootstrap 5 Bundle JS -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <!-- Chart.js for reports and dashboards -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+  <!-- Custom App Script -->
+  <script src="{% static 'js/app.js' %}"></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

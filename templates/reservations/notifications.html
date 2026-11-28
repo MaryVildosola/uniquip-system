@@ -1,0 +1,76 @@
+{% extends 'base.html' %}
+{% block title %}Notifications{% endblock %}
+{% block page_heading %}Notification Center{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-9">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-bell me-2" style="color: var(--forest-green);"></i>System & In-App Notifications</span>
+        <a href="{% url 'notification_mark_all_read' %}" class="btn btn-sm btn-outline-forest">
+          <i class="bi bi-check2-all me-1"></i> Mark All as Read
+        </a>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for notif in page_obj %}
+          <div class="list-group-item p-3 border-bottom {% if not notif.is_read %}bg-light{% endif %}" style="border-color: var(--border-color) !important;">
+            <div class="d-flex align-items-start justify-content-between gap-3">
+              <div class="d-flex align-items-start gap-3">
+                <div class="mt-1">
+                  {% if notif.notification_type == 'Overdue' %}
+                  <i class="bi bi-exclamation-triangle-fill fs-5" style="color: var(--red-orange);"></i>
+                  {% elif notif.notification_type == 'Reservation' %}
+                  <i class="bi bi-calendar2-check-fill fs-5" style="color: var(--forest-green);"></i>
+                  {% elif notif.notification_type == 'Issuance' %}
+                  <i class="bi bi-box-arrow-up-right fs-5" style="color: var(--yellow-green-text);"></i>
+                  {% elif notif.notification_type == 'Return' %}
+                  <i class="bi bi-arrow-down-left-circle-fill fs-5" style="color: var(--forest-green);"></i>
+                  {% else %}
+                  <i class="bi bi-info-circle-fill fs-5 text-secondary"></i>
+                  {% endif %}
+                </div>
+                <div>
+                  <div class="fw-bold">{{ notif.title }}</div>
+                  <p class="text-muted small mb-1">{{ notif.message }}</p>
+                  <small class="text-secondary" style="font-size: 0.75rem;">{{ notif.created_at|date:"M d, Y H:i" }}</small>
+                </div>
+              </div>
+              <div>
+                {% if not notif.is_read %}
+                <a href="{% url 'notification_mark_read' notif.pk %}" class="btn-icon btn-icon-view" data-bs-toggle="tooltip" title="Mark as Read">
+                  <i class="bi bi-check2"></i>
+                </a>
+                {% endif %}
+              </div>
+            </div>
+          </div>
+          {% empty %}
+          <div class="text-center py-5 text-muted">
+            <i class="bi bi-bell-slash fs-1 d-block mb-2 text-muted"></i>
+            No notifications available.
+          </div>
+          {% endfor %}
+        </div>
+
+        {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top" style="border-color: var(--border-color) !important;">
+          <nav>
+            <ul class="pagination pagination-sm justify-content-end mb-0">
+              {% if page_obj.has_previous %}
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}">Previous</a></li>
+              {% endif %}
+              <li class="page-item disabled"><span class="page-link">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span></li>
+              {% if page_obj.has_next %}
+              <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}">Next</a></li>
+              {% endif %}
+            </ul>
+          </nav>
+        </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

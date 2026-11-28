@@ -1,0 +1,95 @@
+{% extends 'base.html' %}
+{% block title %}Issue Equipment{% endblock %}
+{% block page_heading %}Issue Equipment{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-8">
+    <div class="card shadow-sm">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-box-arrow-up-right me-2" style="color: var(--forest-green);"></i>Release Equipment to Borrower</span>
+        <a href="{% url 'issuance_list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+      </div>
+      <div class="card-body p-4">
+        {% if reservation %}
+        <div class="alert p-3 small mb-4 border d-flex align-items-center gap-2" style="background-color: var(--forest-green-light); border-color: var(--forest-green-border) !important; color: var(--forest-green-text);">
+          <i class="bi bi-calendar2-check-fill fs-5"></i>
+          <div>Fulfilling Approved <strong>Reservation #{{ reservation.pk }}</strong> for <strong>{{ reservation.borrower.get_full_name|default:reservation.borrower.username }}</strong>.</div>
+        </div>
+        {% endif %}
+
+        <form method="post">
+          {% csrf_token %}
+
+          {% if form.non_field_errors %}
+          <div class="alert alert-danger py-2 small mb-3">
+            {% for e in form.non_field_errors %}{{ e }}<br>{% endfor %}
+          </div>
+          {% endif %}
+
+          <div class="row g-3">
+            <!-- Equipment Selector -->
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Equipment Item *</label>
+              {% if selected_equipment %}
+              <div class="p-3 border rounded bg-light d-flex justify-content-between align-items-center" style="border-color: var(--border-color) !important;">
+                <div>
+                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ selected_equipment.asset_code }}</div>
+                  <div class="fw-semibold">{{ selected_equipment.name }}</div>
+                  <small class="text-muted"><i class="bi bi-geo-alt me-1"></i>{{ selected_equipment.location }}</small>
+                </div>
+                <input type="hidden" name="equipment_id" value="{{ selected_equipment.pk }}">
+                <span class="badge-status badge-available">{{ selected_equipment.status }}</span>
+              </div>
+              {% else %}
+              <select name="equipment_id" class="form-select" required>
+                <option value="">-- Choose available equipment to release --</option>
+                {% for eq in available_equipment %}
+                <option value="{{ eq.pk }}">{{ eq.asset_code }} - {{ eq.name }} ({{ eq.location }})</option>
+                {% endfor %}
+              </select>
+              {% endif %}
+            </div>
+
+            <!-- Borrower Selector -->
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Borrower *</label>
+              {{ form.borrower }}
+              {% if form.borrower.errors %}<div class="text-danger small mt-1">{{ form.borrower.errors.0 }}</div>{% endif %}
+            </div>
+
+            <!-- Expected Return Date -->
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Expected Return Schedule *</label>
+              {{ form.expected_return_date }}
+              {% if form.expected_return_date.errors %}<div class="text-danger small mt-1">{{ form.expected_return_date.errors.0 }}</div>{% endif %}
+            </div>
+
+            <!-- Condition on release -->
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Physical Condition on Release *</label>
+              {{ form.condition_on_release }}
+            </div>
+
+            <!-- Release notes -->
+            <div class="col-md-12">
+              <label class="form-label small fw-semibold">Release Notes / Included Accessories</label>
+              {{ form.release_notes }}
+              <div class="form-text small">Record any peripherals, chargers, cables, or protective casings issued together.</div>
+            </div>
+          </div>
+
+          <div class="mt-4 text-end">
+            <a href="{% url 'issuance_list' %}" class="btn btn-outline-secondary me-2">Cancel</a>
+            <button type="submit" class="btn btn-primary px-4">
+              <i class="bi bi-box-arrow-up-right me-1"></i> Confirm Equipment Release
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
