@@ -257,9 +257,15 @@
           {% csrf_token %}
           <input type="hidden" name="next" value="{{ request.get_full_path }}">
           <div class="modal-body p-4">
-            <div class="mb-3">
+            <div class="mb-3 position-relative">
               <label class="form-label small fw-semibold">Equipment *</label>
-              {{ reservation_modal_form.equipment }}
+              <input type="hidden" name="equipment" id="reservationEquipmentId" required>
+              <div class="input-group input-group-sm">
+                <span class="input-group-text bg-white" style="border-color: var(--border-color);"><i class="bi bi-search text-muted"></i></span>
+                <input type="text" id="reservationEquipmentSearch" class="form-control" placeholder="Type equipment name, code, or location..." autocomplete="off" required>
+                <button type="button" id="clearEquipmentSearch" class="btn btn-outline-secondary d-none" title="Clear"><i class="bi bi-x"></i></button>
+              </div>
+              <div id="reservationEquipmentSuggestions" class="list-group position-absolute w-100 shadow-lg mt-1" style="z-index: 1060; max-height: 210px; overflow-y: auto; display: none;"></div>
             </div>
             <div class="row g-2 mb-3">
               <div class="col-sm-6">
@@ -287,18 +293,144 @@
     </div>
   </div>
 
+  {{ reservation_equipment_choices|json_script:"reservationEquipmentData" }}
+
+  {% if unread_issuance_notif %}
+  <!-- Seamless Physical Borrow Confirmation & Return Schedule Popup -->
+  <div class="modal fade" id="issuancePopupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow-lg" style="border-radius: 0.75rem;">
+        <div class="modal-header border-bottom" style="border-color: var(--border-color) !important;">
+          <h5 class="modal-title fw-bold">
+            <i class="bi bi-box-arrow-up-right me-2" style="color: var(--forest-green);"></i>Equipment Borrowed
+          </h5>
+          <a href="{% url 'notification_mark_read' unread_issuance_notif.pk %}?next={{ request.get_full_path|urlencode }}" class="btn-close" aria-label="Close"></a>
+        </div>
+        <div class="modal-body p-4">
+          {% if latest_issued_borrowing %}
+          <div class="p-3 bg-light rounded border mb-3" style="border-color: var(--border-color) !important;">
+            <div class="font-monospace fw-bold small" style="color: var(--forest-green);">{{ latest_issued_borrowing.equipment.asset_code }}</div>
+            <div class="fw-bold mb-2">{{ latest_issued_borrowing.equipment.name }}</div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span class="text-muted">Return Due:</span>
+              <strong class="text-dark">{{ latest_issued_borrowing.expected_return_date|date:"M d, Y • H:i" }}</strong>
+            </div>
+            <div class="d-flex justify-content-between small">
+              <span class="text-muted">Return To:</span>
+              <strong class="text-dark">{{ latest_issued_borrowing.equipment.location }}</strong>
+            </div>
+          </div>
+          {% else %}
+          <p class="small mb-0">{{ unread_issuance_notif.message }}</p>
+          {% endif %}
+          <p class="text-muted small mb-0">Present your Return QR Pass at the desk when returning this item.</p>
+        </div>
+        <div class="modal-footer border-top" style="border-color: var(--border-color) !important;">
+          {% if latest_issued_borrowing %}
+          <a href="{% url 'borrowing_return_qr' latest_issued_borrowing.pk %}" class="btn btn-outline-forest btn-sm">
+            <i class="bi bi-qr-code me-1"></i>View Return QR
+          </a>
+          {% endif %}
+          <a href="{% url 'notification_mark_read' unread_issuance_notif.pk %}?next={{ request.get_full_path|urlencode }}" class="btn btn-primary btn-sm px-3">
+            Got it
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
   <script>
   document.addEventListener('DOMContentLoaded', function() {
     const resModal = document.getElementById('reservationModal');
+    const dataEl = document.getElementById('reservationEquipmentData');
+    const items = dataEl ? JSON.parse(dataEl.textContent) : [];
+    const searchInput = document.getElementById('reservationEquipmentSearch');
+    const hiddenInput = document.getElementById('reservationEquipmentId');
+    const clearBtn = document.getElementById('clearEquipmentSearch');
+    const suggestionsBox = document.getElementById('reservationEquipmentSuggestions');
+
+    function selectEquipment(item) {
+      hiddenInput.value = item.id;
+      searchInput.value = `${item.code} — ${item.name}`;
+      clearBtn.classList.remove('d-none');
+      suggestionsBox.style.display = 'none';
+    }
+
+    function renderSuggestions(query) {
+      const q = (query || '').trim().toLowerCase();
+      const matches = items.filter(it =>
+        !q ||
+        it.name.toLowerCase().includes(q) ||
+        it.code.toLowerCase().includes(q) ||
+        it.location.toLowerCase().includes(q)
+      ).slice(0, 8);
+
+      suggestionsBox.innerHTML = '';
+      if (!matches.length) {
+        suggestionsBox.innerHTML = '<div class="list-group-item small text-muted py-2">No matching equipment found.</div>';
+      } else {
+        matches.forEach(it => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'list-group-item list-group-item-action py-2 px-3 text-start';
+          btn.innerHTML = `<div class="d-flex justify-content-between align-items-center gap-2"><span class="font-monospace fw-bold small" style="color: var(--forest-green);">${it.code}</span><small class="text-muted text-truncate">${it.location}</small></div><div class="small fw-semibold text-dark">${it.name}</div>`;
+          btn.addEventListener('click', () => selectEquipment(it));
+          suggestionsBox.appendChild(btn);
+        });
+      }
+      suggestionsBox.style.display = 'block';
+    }
+
+    if (searchInput && hiddenInput && suggestionsBox) {
+      searchInput.addEventListener('focus', () => renderSuggestions(searchInput.value));
+      searchInput.addEventListener('input', () => {
+        hiddenInput.value = '';
+        clearBtn.classList.toggle('d-none', !searchInput.value);
+        renderSuggestions(searchInput.value);
+      });
+      clearBtn.addEventListener('click', () => {
+        hiddenInput.value = '';
+        searchInput.value = '';
+        clearBtn.classList.add('d-none');
+        searchInput.focus();
+        renderSuggestions('');
+      });
+      document.addEventListener('click', (e) => {
+        if (!resModal || !resModal.contains(e.target)) return;
+        if (!searchInput.contains(e.target) && !suggestionsBox.contains(e.target)) {
+          suggestionsBox.style.display = 'none';
+        }
+      });
+      const formEl = resModal ? resModal.querySelector('form') : null;
+      if (formEl) {
+        formEl.addEventListener('submit', (e) => {
+          if (!hiddenInput.value) {
+            e.preventDefault();
+            searchInput.focus();
+            renderSuggestions(searchInput.value);
+          }
+        });
+      }
+    }
+
     if (resModal) {
       resModal.addEventListener('show.bs.modal', function(event) {
         const trigger = event.relatedTarget;
         const eqId = trigger ? trigger.getAttribute('data-equipment-id') : null;
-        const select = resModal.querySelector('select[name="equipment"]');
-        if (select && eqId) {
-          select.value = eqId;
+        if (eqId) {
+          const found = items.find(it => String(it.id) === String(eqId));
+          if (found) selectEquipment(found);
+        } else if (searchInput && hiddenInput && !hiddenInput.value) {
+          searchInput.value = '';
+          clearBtn.classList.add('d-none');
         }
       });
+    }
+
+    const issuanceModalEl = document.getElementById('issuancePopupModal');
+    if (issuanceModalEl && window.bootstrap) {
+      new bootstrap.Modal(issuanceModalEl).show();
     }
   });
   </script>
