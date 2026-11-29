@@ -1,9 +1,14 @@
+import base64
+import io
+import qrcode
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q, Case, When, IntegerField
+from django.http import HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
+from django.urls import reverse
 from django.utils import timezone
 from accounts.models import User
 from accounts.permissions import custodian_or_admin_required
@@ -280,9 +285,9 @@ def issue_equipment_view(request):
                 )
                 messages.success(
                     request,
-                    f"Equipment '{borrowing.equipment.asset_code}' released successfully to {borrowing.borrower.get_full_name() or borrowing.borrower.username}."
+                    f"Equipment '{borrowing.equipment.asset_code}' released to {borrowing.borrower.get_full_name() or borrowing.borrower.username}. Print or share the Return QR Pass below."
                 )
-                return redirect('issuance_list')
+                return redirect('borrowing_return_qr', pk=borrowing.pk)
             except ValidationError as e:
                 messages.error(request, str(e))
                 form.add_error(None, str(e))
@@ -337,6 +342,35 @@ def return_equipment_view(request, pk):
     return render(request, 'reservations/return_form.html', {
         'borrowing': borrowing,
         'form': form,
+    })
+
+
+@login_required
+def borrowing_return_qr_view(request, pk):
+    """
+    Displays a printable/scannable Return QR Pass for a specific borrowing record.
+    Accessible to the borrower and staff (custodian/admin).
+    """
+    borrowing = get_object_or_404(
+        BorrowingRecord.objects.select_related('equipment', 'borrower', 'issued_by'),
+        pk=pk,
+    )
+    if borrowing.borrower != request.user and not request.user.is_custodian_or_admin:
+        return HttpResponseForbidden("Access denied.")
+
+    return_url = request.build_absolute_uri(reverse('return_equipment', args=[borrowing.pk]))
+    qr = qrcode.QRCode(version=1, box_size=8, border=2)
+    qr.add_data(return_url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="#1E1B4B", back_color="white")
+    buffer = io.BytesIO()
+    img.save(buffer, format="PNG")
+    qr_base64 = base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    return render(request, 'reservations/borrowing_qr.html', {
+        'borrowing': borrowing,
+        'qr_base64': qr_base64,
+        'return_url': return_url,
     })
 
 

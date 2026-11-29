@@ -139,9 +139,14 @@
             <div class="text-muted" style="font-size: 0.72rem;">{{ b.time_remaining_or_overdue }} &bull; Return to {{ b.equipment.location }}</div>
           </div>
         </div>
-        <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view flex-shrink-0" title="Equipment Profile">
-          <i class="bi bi-eye"></i>
-        </a>
+        <div class="action-btn-group flex-shrink-0">
+          <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" title="Return QR Pass">
+            <i class="bi bi-qr-code"></i>
+          </a>
+          <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" title="Equipment Profile">
+            <i class="bi bi-eye"></i>
+          </a>
+        </div>
       </div>
       {% empty %}
       <div class="text-center py-4 text-muted small">
@@ -191,9 +196,14 @@
                   {% endif %}
                 </td>
                 <td class="text-end">
-                  <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view ms-auto" title="Equipment Profile">
-                    <i class="bi bi-eye"></i>
-                  </a>
+                  <div class="action-btn-group justify-content-end">
+                    <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" title="Return QR Pass">
+                      <i class="bi bi-qr-code"></i>
+                    </a>
+                    <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" title="Equipment Profile">
+                      <i class="bi bi-eye"></i>
+                    </a>
+                  </div>
                 </td>
               </tr>
               {% empty %}
@@ -455,6 +465,9 @@
           </div>
         </div>
         <div class="action-btn-group flex-shrink-0">
+          <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" title="Return QR Pass">
+            <i class="bi bi-qr-code"></i>
+          </a>
           <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" title="Equipment Profile">
             <i class="bi bi-eye"></i>
           </a>

@@ -13,6 +13,7 @@ urlpatterns = [
     path('borrowings/', views.issuance_list_view, name='issuance_list'),
     path('borrowings/issue/', views.issue_equipment_view, name='issue_equipment'),
     path('borrowings/<int:pk>/return/', views.return_equipment_view, name='return_equipment'),
+    path('borrowings/<int:pk>/qr/', views.borrowing_return_qr_view, name='borrowing_return_qr'),
 
     # In-App Notifications
     path('notifications/', views.notification_list_view, name='notification_list'),

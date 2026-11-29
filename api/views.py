@@ -342,6 +342,35 @@ class BorrowingViewSet(viewsets.ReadOnlyModelViewSet):
         except DjangoValidationError as e:
             return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
+    @action(detail=False, methods=['post'], url_path='scan-return', permission_classes=[IsCustodianOrAdminUser])
+    def scan_return(self, request):
+        """
+        Confirm an equipment return by scanning its per-borrowing Return QR code
+        (accepts borrowing_id or a scanned qr_url containing /borrowings/<id>/return/).
+        """
+        import re
+        borrowing_id = request.data.get('borrowing_id')
+        qr_url = request.data.get('qr_url', '')
+        if not borrowing_id and qr_url:
+            match = re.search(r'/borrowings/(\d+)/return', str(qr_url))
+            if match:
+                borrowing_id = int(match.group(1))
+        if not borrowing_id:
+            return Response({'detail': 'borrowing_id or valid qr_url is required.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        condition_on_return = request.data.get('condition_on_return') or Equipment.Condition.GOOD
+        return_notes = request.data.get('return_notes', '')
+        try:
+            updated = return_equipment_service(
+                borrowing_id=int(borrowing_id),
+                returned_by_custodian=request.user,
+                condition_on_return=condition_on_return,
+                return_notes=return_notes,
+            )
+            return Response(BorrowingRecordSerializer(updated, context={'request': request}).data)
+        except DjangoValidationError as e:
+            return Response({'detail': str(e)}, status=status.HTTP_400_BAD_REQUEST)
+
     @action(detail=False, methods=['get'], url_path='overdue')
     def overdue(self, request):
         monitor_and_sync_overdue_borrowings()

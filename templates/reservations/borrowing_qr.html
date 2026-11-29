@@ -1,0 +1,66 @@
+{% extends 'base.html' %}
+{% block title %}Return QR Pass #{{ borrowing.pk }}{% endblock %}
+{% block page_heading %}Borrowing Return QR Pass{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6 col-md-8">
+    <div class="card shadow-sm text-center">
+      <div class="card-header d-flex justify-content-between align-items-center d-print-none">
+        <span class="fw-bold"><i class="bi bi-qr-code me-2" style="color: var(--forest-green);"></i>Return QR Pass #{{ borrowing.pk }}</span>
+        <a href="{% url 'issuance_list' %}" class="btn btn-sm btn-outline-secondary">
+          <i class="bi bi-arrow-left me-1"></i> Back
+        </a>
+      </div>
+      <div class="card-body p-4">
+        <div class="mb-2">
+          {% if borrowing.status == 'Returned' %}
+          <span class="badge-status badge-available"><i class="bi bi-check-circle-fill"></i> Returned</span>
+          {% elif borrowing.is_overdue %}
+          <span class="badge-status badge-overdue"><i class="bi bi-exclamation-triangle-fill"></i> Overdue</span>
+          {% else %}
+          <span class="badge-status badge-active"><i class="bi bi-clock-history"></i> Active Loan</span>
+          {% endif %}
+        </div>
+
+        <h5 class="fw-bold mb-1">{{ borrowing.equipment.name }}</h5>
+        <div class="font-monospace fw-bold mb-3" style="color: var(--forest-green);">{{ borrowing.equipment.asset_code }}</div>
+
+        <div class="p-3 border rounded bg-white d-inline-block shadow-sm mb-3" style="border-color: var(--border-color) !important;">
+          <img src="data:image/png;base64,{{ qr_base64 }}" alt="Return QR Code for Borrowing #{{ borrowing.pk }}" class="img-fluid" style="width: 210px; height: 210px;">
+        </div>
+
+        <div class="p-3 bg-light rounded border text-start small mb-3" style="border-color: var(--border-color) !important;">
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Borrower:</span>
+            <strong class="text-dark">{{ borrowing.borrower.get_full_name|default:borrowing.borrower.username }}</strong>
+          </div>
+          <div class="d-flex justify-content-between mb-1">
+            <span class="text-muted">Return Due:</span>
+            <strong class="{% if borrowing.is_overdue and not borrowing.returned_at %}text-danger{% else %}text-dark{% endif %}">{{ borrowing.expected_return_date|date:"M d, Y H:i" }}</strong>
+          </div>
+          <div class="d-flex justify-content-between">
+            <span class="text-muted">Return Location:</span>
+            <strong class="text-dark">{{ borrowing.equipment.location }}</strong>
+          </div>
+        </div>
+
+        <p class="text-muted small mb-4">
+          Present or scan this QR code at the custodian desk when returning the item to confirm return and clear it from both portals.
+        </p>
+
+        <div class="d-flex justify-content-center gap-2 flex-wrap d-print-none">
+          <button type="button" onclick="window.print()" class="btn btn-outline-forest">
+            <i class="bi bi-printer me-1"></i> Print QR Pass
+          </button>
+          {% if is_custodian_or_admin and not borrowing.returned_at %}
+          <a href="{% url 'return_equipment' borrowing.pk %}" class="btn btn-primary">
+            <i class="bi bi-box-arrow-in-down-left me-1"></i> Process Return Now
+          </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

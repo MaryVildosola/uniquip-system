@@ -96,6 +96,13 @@
                   <i class="bi bi-eye"></i>
                 </a>
 
+                {% if not b.returned_at %}
+                <!-- Per-Borrowing Return QR Pass -->
+                <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" data-bs-toggle="tooltip" title="Return QR Pass">
+                  <i class="bi bi-qr-code"></i>
+                </a>
+                {% endif %}
+
                 {% if is_custodian_or_admin and not b.returned_at %}
                 <!-- Process Return Icon -->
                 <a href="{% url 'return_equipment' b.pk %}" class="btn-icon btn-icon-return" data-bs-toggle="tooltip" title="Process Return">
