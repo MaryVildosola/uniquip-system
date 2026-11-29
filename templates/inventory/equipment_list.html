@@ -53,9 +53,7 @@
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th>Asset Code</th>
-            <th>Equipment Name / Model</th>
-            <th>Category</th>
+            <th>Equipment</th>
             <th>Location</th>
             <th>Condition</th>
             <th>Status</th>
@@ -66,24 +64,22 @@
           {% for item in page_obj %}
           <tr class="{% if not item.is_active %}opacity-50 bg-light{% endif %}">
             <td>
-              <a href="{% url 'equipment_detail' item.pk %}" class="fw-bold text-decoration-none font-monospace" style="color: var(--forest-green);">
-                {{ item.asset_code }}
-              </a>
-              {% if not item.is_active %}
-              <span class="badge-status badge-deactivated ms-1" style="font-size: 0.65rem; padding: 0.15rem 0.45rem;">Inactive</span>
-              {% endif %}
-            </td>
-            <td>
-              <div class="fw-semibold">{{ item.name }}</div>
+              <div class="d-flex align-items-center gap-1 flex-wrap">
+                <a href="{% url 'equipment_detail' item.pk %}" class="fw-bold text-decoration-none font-monospace small" style="color: var(--forest-green);">
+                  {{ item.asset_code }}
+                </a>
+                {% if not item.is_active %}
+                <span class="badge-status badge-deactivated" style="font-size: 0.65rem; padding: 0.1rem 0.4rem;">Inactive</span>
+                {% endif %}
+              </div>
+              <div class="fw-semibold small">{{ item.name }}</div>
               {% if item.serial_number %}<small class="text-muted">SN: {{ item.serial_number }}</small>{% endif %}
             </td>
             <td>
-              <span class="badge bg-light text-dark border">
+              <div class="small fw-medium"><i class="bi bi-geo-alt text-muted me-1"></i>{{ item.location }}</div>
+              <span class="badge bg-light text-dark border mt-1" style="font-size: 0.7rem;">
                 <i class="bi {{ item.category.icon|default:'bi-box' }} me-1" style="color: var(--forest-green);"></i>{{ item.category.name }}
               </span>
-            </td>
-            <td>
-              <span class="small"><i class="bi bi-geo-alt text-muted me-1"></i>{{ item.location }}</span>
             </td>
             <td>
               {% if item.condition == 'Good' %}
@@ -93,7 +89,7 @@
               {% elif item.condition == 'Damaged' %}
               <span class="badge-status badge-damaged"><i class="bi bi-exclamation-triangle-fill"></i> Damaged</span>
               {% else %}
-              <span class="badge-status badge-maintenance"><i class="bi bi-wrench-adjustable-circle-fill"></i> {{ item.condition }}</span>
+              <span class="badge-status badge-maintenance"><i class="bi bi-wrench-adjustable-circle-fill"></i> Maintenance</span>
               {% endif %}
             </td>
             <td>
@@ -149,7 +145,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="7" class="text-center py-5 text-muted">
+            <td colspan="5" class="text-center py-5 text-muted">
               <i class="bi bi-inbox fs-1 d-block mb-2 text-muted"></i>
               No equipment found matching criteria.
             </td>

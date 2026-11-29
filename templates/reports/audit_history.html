@@ -45,27 +45,29 @@
           <table class="table table-hover align-middle mb-0 small">
             <thead>
               <tr>
-                <th>ID</th>
-                <th>Asset Code</th>
-                <th>Equipment Name</th>
+                <th>Equipment</th>
                 <th>Borrower</th>
-                <th>Issued At</th>
-                <th>Expected Return</th>
-                <th>Returned At</th>
-                <th>Condition Flow</th>
+                <th>Timeline</th>
+                <th>Condition</th>
                 <th>Status</th>
               </tr>
             </thead>
             <tbody>
               {% for b in borrowings_page %}
               <tr>
-                <td><code>#{{ b.pk }}</code></td>
-                <td><strong class="font-monospace" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</strong></td>
-                <td class="fw-semibold">{{ b.equipment.name }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <code>#{{ b.pk }}</code>
+                    <strong class="font-monospace" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</strong>
+                  </div>
+                  <div class="fw-semibold">{{ b.equipment.name }}</div>
+                </td>
                 <td>{{ b.borrower.get_full_name|default:b.borrower.username }}</td>
-                <td>{{ b.issued_at|date:"Y-m-d H:i" }}</td>
-                <td><span class="{% if b.is_overdue and not b.returned_at %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"Y-m-d H:i" }}</span></td>
-                <td>{{ b.returned_at|date:"Y-m-d H:i"|default:"<span class='text-muted'>Not returned</span>" }}</td>
+                <td>
+                  <div>Out: {{ b.issued_at|date:"M d, H:i" }}</div>
+                  <div class="{% if b.is_overdue and not b.returned_at %}text-danger fw-bold{% endif %}">Due: {{ b.expected_return_date|date:"M d, H:i" }}</div>
+                  {% if b.returned_at %}<div class="text-muted">In: {{ b.returned_at|date:"M d, H:i" }}</div>{% endif %}
+                </td>
                 <td>
                   <span class="badge-status badge-{% if b.condition_on_release == 'Good' %}good{% else %}fair{% endif %}">{{ b.condition_on_release }}</span>
                   &rarr;
@@ -87,7 +89,7 @@
               </tr>
               {% empty %}
               <tr>
-                <td colspan="9" class="text-center py-4 text-muted">No borrowing transactions recorded.</td>
+                <td colspan="5" class="text-center py-4 text-muted">No borrowing records.</td>
               </tr>
               {% endfor %}
             </tbody>
@@ -101,26 +103,28 @@
           <table class="table table-hover align-middle mb-0 small">
             <thead>
               <tr>
-                <th>Ref #</th>
-                <th>Asset Code</th>
-                <th>Equipment Name</th>
+                <th>Equipment</th>
                 <th>Borrower</th>
-                <th>Requested Start</th>
-                <th>Requested End</th>
+                <th>Schedule</th>
                 <th>Status</th>
-                <th>Reviewer</th>
-                <th>Review Notes</th>
+                <th>Review</th>
               </tr>
             </thead>
             <tbody>
               {% for r in reservations_page %}
               <tr>
-                <td><code>#{{ r.pk }}</code></td>
-                <td><strong class="font-monospace" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</strong></td>
-                <td class="fw-semibold">{{ r.equipment.name }}</td>
+                <td>
+                  <div class="d-flex align-items-center gap-1 flex-wrap">
+                    <code>#{{ r.pk }}</code>
+                    <strong class="font-monospace" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</strong>
+                  </div>
+                  <div class="fw-semibold">{{ r.equipment.name }}</div>
+                </td>
                 <td>{{ r.borrower.get_full_name|default:r.borrower.username }}</td>
-                <td>{{ r.requested_start_date|date:"Y-m-d H:i" }}</td>
-                <td>{{ r.requested_end_date|date:"Y-m-d H:i" }}</td>
+                <td>
+                  <div>{{ r.requested_start_date|date:"M d, H:i" }}</div>
+                  <div class="text-muted">&rarr; {{ r.requested_end_date|date:"M d, H:i" }}</div>
+                </td>
                 <td>
                   {% if r.status == 'Approved' %}
                   <span class="badge-status badge-approved">Approved</span>
@@ -132,12 +136,14 @@
                   <span class="badge-status badge-deactivated">{{ r.status }}</span>
                   {% endif %}
                 </td>
-                <td>{{ r.reviewed_by.username|default:"-" }}</td>
-                <td style="max-width: 220px;" class="text-truncate" title="{{ r.review_notes }}">{{ r.review_notes|default:"-" }}</td>
+                <td>
+                  <div>{{ r.reviewed_by.username|default:"-" }}</div>
+                  {% if r.review_notes %}<div class="text-muted" title="{{ r.review_notes }}">{{ r.review_notes|truncatechars:40 }}</div>{% endif %}
+                </td>
               </tr>
               {% empty %}
               <tr>
-                <td colspan="9" class="text-center py-4 text-muted">No reservations recorded.</td>
+                <td colspan="5" class="text-center py-4 text-muted">No reservations recorded.</td>
               </tr>
               {% endfor %}
             </tbody>

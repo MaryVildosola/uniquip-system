@@ -39,11 +39,9 @@
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th>Ref #</th>
-            <th>Equipment Item</th>
+            <th>Equipment</th>
             <th>Borrower</th>
-            <th>Start Schedule</th>
-            <th>End Schedule</th>
+            <th>Schedule</th>
             <th>Status</th>
             <th class="text-end">Actions</th>
           </tr>
@@ -51,20 +49,24 @@
         <tbody>
           {% for res in page_obj %}
           <tr>
-            <td><code class="fw-bold">#{{ res.pk }}</code></td>
             <td>
-              <div class="fw-semibold">{{ res.equipment.name }}</div>
-              <span class="small font-monospace fw-bold" style="color: var(--forest-green);">{{ res.equipment.asset_code }}</span>
+              <div class="d-flex align-items-center gap-1 flex-wrap">
+                <code class="small fw-bold">#{{ res.pk }}</code>
+                <span class="small font-monospace fw-bold" style="color: var(--forest-green);">{{ res.equipment.asset_code }}</span>
+              </div>
+              <div class="fw-semibold small">{{ res.equipment.name }}</div>
             </td>
             <td>
               <div class="small fw-semibold">{{ res.borrower.get_full_name|default:res.borrower.username }}</div>
-              <small class="text-muted">{{ res.borrower.department|default:"University Member" }}</small>
+              <small class="text-muted">{{ res.borrower.department|default:"Member" }}</small>
             </td>
-            <td><span class="small">{{ res.requested_start_date|date:"M d, Y H:i" }}</span></td>
-            <td><span class="small">{{ res.requested_end_date|date:"M d, Y H:i" }}</span></td>
+            <td>
+              <div class="small">{{ res.requested_start_date|date:"M d, H:i" }}</div>
+              <div class="small text-muted">&rarr; {{ res.requested_end_date|date:"M d, H:i" }}</div>
+            </td>
             <td>
               {% if res.status == 'Pending' %}
-              <span class="badge-status badge-pending"><i class="bi bi-clock-fill"></i> Pending Review</span>
+              <span class="badge-status badge-pending"><i class="bi bi-clock-fill"></i> Pending</span>
               {% elif res.status == 'Approved' %}
               <span class="badge-status badge-approved"><i class="bi bi-check-circle-fill"></i> Approved</span>
               {% elif res.status == 'Rejected' %}
@@ -107,7 +109,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="7" class="text-center py-5 text-muted">
+            <td colspan="5" class="text-center py-5 text-muted">
               <i class="bi bi-calendar-x fs-1 d-block mb-2 text-muted"></i>
               No reservations found.
             </td>

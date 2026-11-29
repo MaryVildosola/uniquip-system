@@ -463,40 +463,34 @@ body.sidebar-open {
    Data Tables
    ========================================================================== */
 .table-responsive {
-  -webkit-overflow-scrolling: touch;
-  scrollbar-width: thin;
-  scrollbar-color: #CBD5E1 transparent;
+  overflow-x: visible;
   border-radius: 0.5rem;
   width: 100%;
-}
-
-.table-responsive::-webkit-scrollbar {
-  height: 6px;
-}
-.table-responsive::-webkit-scrollbar-thumb {
-  background-color: #CBD5E1;
-  border-radius: 9999px;
 }
 
 .table {
   color: var(--text-main);
   vertical-align: middle;
-  min-width: 620px;
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
 }
 
 .table > :not(caption) > * > * {
-  padding: 0.85rem 1rem;
+  padding: 0.65rem 0.65rem;
   border-bottom: 1px solid var(--border-color);
+  overflow-wrap: break-word;
 }
 
 .table thead th {
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: 0.72rem;
   text-transform: uppercase;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--text-muted);
   background-color: #F9FAFB;
   border-bottom: 1px solid var(--border-color);
+  white-space: nowrap;
 }
 
 .table-hover > tbody > tr:hover > * {
@@ -509,12 +503,12 @@ body.sidebar-open {
 .badge-status {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.325em 0.75em;
+  gap: 0.3rem;
+  padding: 0.25em 0.6em;
   font-weight: 700;
-  font-size: 0.75rem;
+  font-size: 0.72rem;
   border-radius: 9999px;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.01em;
   line-height: 1.2;
   border: 1px solid transparent;
   white-space: nowrap !important;

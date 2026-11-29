@@ -19,21 +19,22 @@
     <table class="table table-sm table-borderless align-middle mb-0 small">
       <thead>
         <tr class="border-bottom" style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
-          <th>Asset Code</th>
-          <th>Equipment Name</th>
+          <th>Equipment</th>
           <th>Borrower</th>
-          <th>Scheduled Return</th>
-          <th>Overdue Duration</th>
+          <th>Due</th>
+          <th>Overdue</th>
           <th class="text-end">Action</th>
         </tr>
       </thead>
       <tbody>
         {% for ov in overdue_borrowings %}
         <tr>
-          <td><strong class="font-monospace" style="color: var(--forest-green);">{{ ov.equipment.asset_code }}</strong></td>
-          <td class="fw-semibold">{{ ov.equipment.name }}</td>
+          <td>
+            <strong class="font-monospace" style="color: var(--forest-green);">{{ ov.equipment.asset_code }}</strong>
+            <div class="fw-semibold">{{ ov.equipment.name }}</div>
+          </td>
           <td>{{ ov.borrower.get_full_name|default:ov.borrower.username }} <small class="text-muted">({{ ov.borrower.contact_number|default:"No phone" }})</small></td>
-          <td class="text-danger fw-bold">{{ ov.expected_return_date|date:"M d, Y H:i" }}</td>
+          <td class="text-danger fw-bold">{{ ov.expected_return_date|date:"M d, H:i" }}</td>
           <td><span class="badge-status badge-overdue">{{ ov.time_remaining_or_overdue }}</span></td>
           <td class="text-end">
             {% if is_custodian_or_admin %}

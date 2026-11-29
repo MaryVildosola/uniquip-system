@@ -41,11 +41,9 @@
       <table class="table table-hover align-middle mb-0">
         <thead>
           <tr>
-            <th>ID</th>
-            <th>Equipment Item</th>
+            <th>Equipment</th>
             <th>Borrower</th>
-            <th>Issued At</th>
-            <th>Return Due</th>
+            <th>Schedule</th>
             <th>Condition</th>
             <th>Status</th>
             <th class="text-end">Actions</th>
@@ -54,22 +52,24 @@
         <tbody>
           {% for b in page_obj %}
           <tr class="{% if b.status == 'Overdue' %}table-warning table-opacity-25{% endif %}">
-            <td><code>#{{ b.pk }}</code></td>
             <td>
-              <div class="fw-semibold">{{ b.equipment.name }}</div>
-              <span class="small font-monospace fw-bold" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</span>
+              <div class="d-flex align-items-center gap-1 flex-wrap">
+                <code class="small">#{{ b.pk }}</code>
+                <span class="small font-monospace fw-bold" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</span>
+              </div>
+              <div class="fw-semibold small">{{ b.equipment.name }}</div>
             </td>
             <td>
               <div class="small fw-semibold">{{ b.borrower.get_full_name|default:b.borrower.username }}</div>
               <small class="text-muted">{{ b.borrower.department|default:"Borrower" }}</small>
             </td>
-            <td><span class="small">{{ b.issued_at|date:"M d, Y H:i" }}</span></td>
             <td>
-              <span class="small {% if b.is_overdue and not b.returned_at %}text-danger fw-bold{% endif %}">
-                {{ b.expected_return_date|date:"M d, Y H:i" }}
-              </span>
+              <div class="small text-muted">Out: {{ b.issued_at|date:"M d, H:i" }}</div>
+              <div class="small {% if b.is_overdue and not b.returned_at %}text-danger fw-bold{% endif %}">
+                Due: {{ b.expected_return_date|date:"M d, H:i" }}
+              </div>
               {% if not b.returned_at %}
-              <div class="small text-muted" style="font-size: 0.725rem;">{{ b.time_remaining_or_overdue }}</div>
+              <div class="small text-muted" style="font-size: 0.72rem;">{{ b.time_remaining_or_overdue }}</div>
               {% endif %}
             </td>
             <td>
@@ -107,7 +107,7 @@
           </tr>
           {% empty %}
           <tr>
-            <td colspan="8" class="text-center py-5 text-muted">
+            <td colspan="6" class="text-center py-5 text-muted">
               <i class="bi bi-journal-x fs-1 d-block mb-2 text-muted"></i> No borrowing records found.
             </td>
           </tr>
