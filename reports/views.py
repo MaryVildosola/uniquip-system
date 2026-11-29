@@ -100,7 +100,8 @@ def dashboard_view(request):
         expected_return_date__lt=now
     )
 
-    pending_reservations_count = reservation_qs.filter(status=Reservation.Status.PENDING).count()
+    pending_reservations_qs = reservation_qs.filter(status=Reservation.Status.PENDING).select_related('borrower', 'equipment').order_by('-created_at')
+    pending_reservations_count = pending_reservations_qs.count()
 
     # User specific data if borrower (pending & approved reservations first)
     user_reservations = None
@@ -136,6 +137,7 @@ def dashboard_view(request):
         'overdue_count': overdue_borrowings.count(),
         'overdue_borrowings': overdue_borrowings[:5],
         'pending_reservations_count': pending_reservations_count,
+        'pending_reservations': pending_reservations_qs[:8],
         'user_reservations': user_reservations,
         'user_active_borrowings': user_active_borrowings,
         'recent_reservations': recent_reservations,
