@@ -61,9 +61,9 @@ def equipment_list_view(request):
     # Prioritize critical conditions needing urgent intervention at the top
     queryset = queryset.annotate(
         urgency_priority=Case(
-            When(condition=Equipment.Condition.DAMAGED, then=0),
-            When(condition=Equipment.Condition.MAINTENANCE, then=1),
-            When(condition=Equipment.Condition.FAIR, then=2),
+            When(Q(condition=Equipment.Condition.DAMAGED), then=0),
+            When(Q(condition=Equipment.Condition.MAINTENANCE), then=1),
+            When(Q(condition=Equipment.Condition.FAIR), then=2),
             default=3,
             output_field=IntegerField(),
         )
