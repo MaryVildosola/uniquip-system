@@ -624,10 +624,10 @@ Dashboard{% endif %}{% endblock %}
 {% block extra_js %}
 {% if not is_borrower %}
 <script>
-do cumen    addEventListener('DOMContentLoaded', function() {
-  // 1. Category Distributio    Chart (Royal Violet, Lilac, Sunlit Peach & Amber)
-  const categoryLab els = [{% for c in category_counts %}'{{ c.name }}',{% endfor %}];
-  c onst categoryData = [ {%  for c in category_counts %}{{ c.equipment_count }},{% endfor %}];
+document.addEventListener('DOMContentLoaded', function() {
+  // 1. Category Distribution Chart (Royal Violet, Lilac, Sunlit Peach & Amber)
+  const categoryLabels = [{% for c in category_counts %}'{{ c.name }}',{% endfor %}];
+  const categoryData = [{% for c in category_counts %}{{ c.equipment_count }},{% endfor %}];
 
   const catCtx = document.getElementById('categoryChart').getContext('2d');
   new Chart(catCtx, {
@@ -659,8 +659,8 @@ do cumen    addEventListener('DOMContentLoaded', function() {
   });
 
   // 2. Condition Distribution Chart (Lavender, Violet, Peach bars)
-  const conditionLabels = [{ % for cd in condition_counts %}'{{ cd.condition }}',{% endfor %}];
-  cons t conditionD at a = [{% for cd in condition_counts %}{{ cd.count }},{% endfor %}];
+  const conditionLabels = [{% for cd in condition_counts %}'{{ cd.condition }}',{% endfor %}];
+  const conditionData = [{% for cd in condition_counts %}{{ cd.count }},{% endfor %}];
 
   const condCtx = document.getElementById('conditionChart').getContext('2d');
   new Chart(condCtx, {
@@ -682,7 +682,7 @@ do cumen    addEventListener('DOMContentLoaded', function() {
       },
       scales: {
         y: { beginAtZero: true, ticks: { precision: 0 } },
-        x: { g: false } }
+        x: { grid: { display: false } }
       }
     }
   });
