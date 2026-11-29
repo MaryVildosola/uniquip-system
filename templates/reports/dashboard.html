@@ -242,58 +242,7 @@ Dashboard{% endif %}{% endblock %}
 
 {% else %}
 <!-- Staff (Admin / Custodian) Executive Dashboard -->
-<!-- Overdue Alert Callout (Vibrant Red-Orange Alert) -->
-{% if overdue_borrowings %}
-<div class="alert-urgent-overdue p-3 shadow-sm mb-4">
-  <div class="d-flex align-items-center justify-content-between mb-2">
-    <div class="fw-bold fs-6 d-flex align-items-center gap-2" style="color: var(--red-orange);">
-      <i class="bi bi-exclamation-octagon-fill fs-5"></i>
-      <span>Action Required: Unreturned Overdue Equipment</span>
-    </div>
-    <a href="{% url 'issuance_list' %}?status=Overdue" class="btn btn-sm btn-primary">
-      <i class="bi bi-arrow-right me-1"></i> View All Overdue
-    </a>
-  </div>
-  <div class="table-responsive">
-    <table class="table table-sm table-borderless align-middle mb-0 small">
-      <thead>
-        <tr class="border-bottom"
-          style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
-          <th>Equipment</th>
-          <th>Borrower</th>
-          <th>Due</th>
-          <th>Overdue</th>
-          <th class="text-end">Action</th>
-        </tr>
-      </thead>
-      <tbody>
-        {% for ov in overdue_borrowings %}
-        <tr>
-          <td>
-            <strong class="font-monospace" style="color: var(--forest-green);">{{ ov.equipment.asset_code }}</strong>
-            <div class="fw-semibold">{{ ov.equipment.name }}</div>
-          </td>
-          <td>{{ ov.borrower.get_full_name|default:ov.borrower.username }} <small class="text-muted">({{ ov.borrower.contact_number|default:"No phone" }})</small></td>
-          <td class="text-danger fw-bold">{{ ov.expected_return_date|date:"M d, H:i" }}</td>
-          <td><span class="badge-status badge-overdue">{{ ov.time_remaining_or_overdue }}</span></td>
-          <td class="text-end">
-            {% if is_custodian_or_admin %}
-            <a href="{% url 'return_equipment' ov.pk %}"
-              class="btn btn-sm btn-primary py-1 px-2 d-inline-flex align-items-center gap-1" data-bs-toggle="tooltip"
-              title="Process Return">
-              <i class="bi bi-box-arrow-in-down-left"></i> <span>Return</span>
-            </a>
-            {% endif %}
-          </td>
-        </tr>
-        {% endfor %}
-      </tbody>
-    </table>
-  </div>
-</div>
-{% endif %}
-
-<!-- Pending Requests & Return Schedule (Staff - Displayed First) -->
+<!-- Pending Requests & Return Schedule (Displayed Very First) -->
 <div class="row g-3 mb-4">
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
@@ -386,6 +335,57 @@ Dashboard{% endif %}{% endblock %}
     </div>
   </div>
 </div>
+
+<!-- Overdue Alert Callout (Vibrant Red-Orange Alert) -->
+{% if overdue_borrowings %}
+<div class="alert-urgent-overdue p-3 shadow-sm mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <div class="fw-bold fs-6 d-flex align-items-center gap-2" style="color: var(--red-orange);">
+      <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+      <span>Action Required: Unreturned Overdue Equipment</span>
+    </div>
+    <a href="{% url 'issuance_list' %}?status=Overdue" class="btn btn-sm btn-primary">
+      <i class="bi bi-arrow-right me-1"></i> View All Overdue
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-borderless align-middle mb-0 small">
+      <thead>
+        <tr class="border-bottom"
+          style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
+          <th>Equipment</th>
+          <th>Borrower</th>
+          <th>Due</th>
+          <th>Overdue</th>
+          <th class="text-end">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ov in overdue_borrowings %}
+        <tr>
+          <td>
+            <strong class="font-monospace" style="color: var(--forest-green);">{{ ov.equipment.asset_code }}</strong>
+            <div class="fw-semibold">{{ ov.equipment.name }}</div>
+          </td>
+          <td>{{ ov.borrower.get_full_name|default:ov.borrower.username }} <small class="text-muted">({{ ov.borrower.contact_number|default:"No phone" }})</small></td>
+          <td class="text-danger fw-bold">{{ ov.expected_return_date|date:"M d, H:i" }}</td>
+          <td><span class="badge-status badge-overdue">{{ ov.time_remaining_or_overdue }}</span></td>
+          <td class="text-end">
+            {% if is_custodian_or_admin %}
+            <a href="{% url 'return_equipment' ov.pk %}"
+              class="btn btn-sm btn-primary py-1 px-2 d-inline-flex align-items-center gap-1" data-bs-toggle="tooltip"
+              title="Process Return">
+              <i class="bi bi-box-arrow-in-down-left"></i> <span>Return</span>
+            </a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
 
 <!-- KPI Metrics Row -->
 <div class="row g-3 mb-4">
