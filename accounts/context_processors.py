@@ -1,4 +1,5 @@
 from accounts.models import User
+from reservations.forms import ReservationRequestForm
 from reservations.models import Notification
 
 
@@ -18,6 +19,7 @@ def user_roles(request):
             'user_role_label': request.user.get_role_display(),
             'unread_notifications_count': unread_count,
             'recent_notifications': recent_notifications,
+            'reservation_modal_form': ReservationRequestForm(user=request.user),
         }
     return {
         'is_admin': False,

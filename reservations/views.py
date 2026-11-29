@@ -81,12 +81,9 @@ def reservation_list_view(request):
 @login_required
 def reservation_create_view(request):
     """
-    Borrower reservation booking interface with server-side transactional conflict prevention.
+    Handles reservation submission from the popup modal and redirects back to the current page.
     """
-    initial = {}
-    equipment_id = request.GET.get('equipment')
-    if equipment_id:
-        initial['equipment'] = equipment_id
+    next_url = request.POST.get('next') or request.META.get('HTTP_REFERER') or 'reservation_list'
 
     if request.method == 'POST':
         form = ReservationRequestForm(request.POST, user=request.user)
@@ -101,22 +98,17 @@ def reservation_create_view(request):
                 )
                 messages.success(
                     request,
-                    f"Reservation request #{reservation.pk} submitted successfully! Awaiting Custodian review."
+                    f"Reservation #{reservation.pk} submitted! Awaiting Custodian review."
                 )
-                return redirect('reservation_detail', pk=reservation.pk)
-            except ReservationConflictError as e:
+            except (ReservationConflictError, ValidationError) as e:
                 messages.error(request, str(e))
-                form.add_error(None, str(e))
-            except ValidationError as e:
-                messages.error(request, str(e))
-                form.add_error(None, str(e))
-    else:
-        form = ReservationRequestForm(initial=initial, user=request.user)
+        else:
+            for field, errors in form.errors.items():
+                for err in errors:
+                    messages.error(request, err)
+        return redirect(next_url)
 
-    return render(request, 'reservations/reservation_form.html', {
-        'form': form,
-        'title': 'Request Equipment Reservation',
-    })
+    return redirect('reservation_list')
 
 
 @login_required

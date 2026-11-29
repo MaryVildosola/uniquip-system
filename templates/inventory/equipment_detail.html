@@ -26,9 +26,9 @@
           </a>
           {% endif %}
           {% if equipment.is_available %}
-          <a href="{% url 'reservation_create' %}?equipment={{ equipment.pk }}" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1">
+          <button type="button" class="btn btn-primary btn-sm d-inline-flex align-items-center gap-1" data-bs-toggle="modal" data-bs-target="#reservationModal" data-equipment-id="{{ equipment.pk }}">
             <i class="bi bi-calendar-plus"></i> <span>Reserve Item</span>
-          </a>
+          </button>
           {% endif %}
         </div>
       </div>

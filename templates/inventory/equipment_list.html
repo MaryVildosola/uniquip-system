@@ -135,9 +135,9 @@
                 {% else %}
                 <!-- Borrower Quick Reserve Icon -->
                 {% if item.is_available %}
-                <a href="{% url 'reservation_create' %}?equipment={{ item.pk }}" class="btn-icon btn-icon-edit" data-bs-toggle="tooltip" title="Reserve This Item">
+                <button type="button" class="btn-icon btn-icon-edit" data-bs-toggle="modal" data-bs-target="#reservationModal" data-equipment-id="{{ item.pk }}" title="Reserve This Item">
                   <i class="bi bi-calendar-plus"></i>
-                </a>
+                </button>
                 {% endif %}
                 {% endif %}
               </div>
