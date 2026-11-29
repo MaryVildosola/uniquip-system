@@ -141,6 +141,7 @@ def dashboard_view(request):
         'recent_reservations': recent_reservations,
         'recent_issuances': recent_issuances,
         'recent_returns': recent_returns,
+        'today_date': timezone.localdate(),
     })
 
 
