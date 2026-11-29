@@ -1,6 +1,7 @@
 {% extends 'base.html' %}
 {% block title %}{% if is_borrower %}My Dashboard{% else %}Executive Dashboard{% endif %}{% endblock %}
-{% block page_heading %}{% if is_borrower %}My Equipment &amp; Borrowings{% else %}University Equipment Management Dashboard{% endif %}{% endblock %}
+{% block page_heading %}{% if is_borrower %}My Equipment &amp; Borrowings{% else %}University Equipment Management
+Dashboard{% endif %}{% endblock %}
 
 {% block content %}
 {% if is_borrower %}
@@ -19,7 +20,8 @@
   <div class="table-responsive">
     <table class="table table-sm table-borderless align-middle mb-0 small">
       <thead>
-        <tr class="border-bottom" style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
+        <tr class="border-bottom"
+          style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
           <th>Equipment</th>
           <th>Due</th>
           <th>Overdue</th>
@@ -36,7 +38,8 @@
           <td class="text-danger fw-bold">{{ ov.expected_return_date|date:"M d, H:i" }}</td>
           <td><span class="badge-status badge-overdue">{{ ov.time_remaining_or_overdue }}</span></td>
           <td class="text-end">
-            <a href="{% url 'equipment_detail' ov.equipment.pk %}" class="btn-icon btn-icon-view ms-auto" title="View Equipment">
+            <a href="{% url 'equipment_detail' ov.equipment.pk %}" class="btn-icon btn-icon-view ms-auto"
+              title="View Equipment">
               <i class="bi bi-eye"></i>
             </a>
           </td>
@@ -114,21 +117,27 @@
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-calendar-event me-2" style="color: var(--forest-green);"></i>Return Schedule</span>
-        <a href="{% url 'issuance_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">All Borrowings &rarr;</a>
+        <span class="fw-bold"><i class="bi bi-calendar-event me-2" style="color: var(--forest-green);"></i>Return
+          Schedule</span>
+        <a href="{% url 'issuance_list' %}" class="small text-decoration-none fw-semibold"
+          style="color: var(--forest-green);">All Borrowings &rarr;</a>
       </div>
       <div class="card-body p-0">
         <div class="list-group list-group-flush">
           {% for b in user_active_borrowings %}
-          <div class="list-group-item px-3 py-2 d-flex align-items-center justify-content-between gap-2 {% if b.is_overdue %}bg-danger bg-opacity-10{% endif %}">
+          <div
+            class="list-group-item px-3 py-2 d-flex align-items-center justify-content-between gap-2 {% if b.is_overdue %}bg-danger bg-opacity-10{% endif %}">
             <div class="d-flex align-items-center gap-2 min-w-0">
-              <div class="text-center rounded border px-2 py-1 flex-shrink-0 bg-white" style="min-width: 58px; border-color: var(--border-color) !important;">
-                <div class="fw-bold small {% if b.is_overdue %}text-danger{% else %}text-dark{% endif %}" style="line-height: 1.1;">{{ b.expected_return_date|date:"M d" }}</div>
+              <div class="text-center rounded border px-2 py-1 flex-shrink-0 bg-white"
+                style="min-width: 58px; border-color: var(--border-color) !important;">
+                <div class="fw-bold small {% if b.is_overdue %}text-danger{% else %}text-dark{% endif %}"
+                  style="line-height: 1.1;">{{ b.expected_return_date|date:"M d" }}</div>
                 <div class="text-muted" style="font-size: 0.68rem;">{{ b.expected_return_date|date:"D H:i" }}</div>
               </div>
               <div class="min-w-0">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                  <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</span>
+                  <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{
+                    b.equipment.asset_code }}</span>
                   {% if b.is_overdue %}
                   <span class="badge-status badge-overdue">Overdue</span>
                   {% elif b.expected_return_date.date == today_date %}
@@ -138,14 +147,16 @@
                   {% endif %}
                 </div>
                 <div class="fw-semibold small text-truncate">{{ b.equipment.name }}</div>
-                <div class="text-muted" style="font-size: 0.72rem;">{{ b.time_remaining_or_overdue }} &bull; {{ b.equipment.location }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ b.time_remaining_or_overdue }} &bull; {{
+                  b.equipment.location }}</div>
               </div>
             </div>
             <div class="action-btn-group flex-shrink-0">
               <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" title="Return QR Pass">
                 <i class="bi bi-qr-code"></i>
               </a>
-              <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" title="Equipment Profile">
+              <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view"
+                title="Equipment Profile">
                 <i class="bi bi-eye"></i>
               </a>
             </div>
@@ -170,7 +181,8 @@
           <span class="badge-status badge-pending ms-1">{{ pending_reservations_count }} Pending</span>
           {% endif %}
         </span>
-        <button type="button" class="btn btn-primary py-1 px-2 btn-sm" data-bs-toggle="modal" data-bs-target="#reservationModal">
+        <button type="button" class="btn btn-primary py-1 px-2 btn-sm" data-bs-toggle="modal"
+          data-bs-target="#reservationModal">
           <i class="bi bi-plus-lg me-1"></i>Reserve
         </button>
       </div>
@@ -189,7 +201,8 @@
               {% for r in user_reservations %}
               <tr>
                 <td>
-                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</div>
+                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ r.equipment.asset_code }}
+                  </div>
                   <div class="fw-semibold">{{ r.equipment.name }}</div>
                 </td>
                 <td>
@@ -208,7 +221,8 @@
                   {% endif %}
                 </td>
                 <td class="text-end">
-                  <a href="{% url 'reservation_detail' r.pk %}" class="btn-icon btn-icon-view ms-auto" title="View Reservation">
+                  <a href="{% url 'reservation_detail' r.pk %}" class="btn-icon btn-icon-view ms-auto"
+                    title="View Reservation">
                     <i class="bi bi-eye"></i>
                   </a>
                 </td>
@@ -243,7 +257,8 @@
   <div class="table-responsive">
     <table class="table table-sm table-borderless align-middle mb-0 small">
       <thead>
-        <tr class="border-bottom" style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
+        <tr class="border-bottom"
+          style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
           <th>Equipment</th>
           <th>Borrower</th>
           <th>Due</th>
@@ -263,7 +278,9 @@
           <td><span class="badge-status badge-overdue">{{ ov.time_remaining_or_overdue }}</span></td>
           <td class="text-end">
             {% if is_custodian_or_admin %}
-            <a href="{% url 'return_equipment' ov.pk %}" class="btn btn-sm btn-primary py-1 px-2 d-inline-flex align-items-center gap-1" data-bs-toggle="tooltip" title="Process Return">
+            <a href="{% url 'return_equipment' ov.pk %}"
+              class="btn btn-sm btn-primary py-1 px-2 d-inline-flex align-items-center gap-1" data-bs-toggle="tooltip"
+              title="Process Return">
               <i class="bi bi-box-arrow-in-down-left"></i> <span>Return</span>
             </a>
             {% endif %}
@@ -275,6 +292,100 @@
   </div>
 </div>
 {% endif %}
+
+<!-- Pending Requests & Return Schedule (Staff - Displayed First) -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold">
+          <i class="bi bi-hourglass-split me-2" style="color: var(--golden-yellow-text);"></i>Pending Requests
+          {% if pending_reservations_count > 0 %}
+          <span class="badge-status badge-pending ms-1">{{ pending_reservations_count }}</span>
+          {% endif %}
+        </span>
+        <a href="{% url 'reservation_list' %}?status=Pending" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">View All &rarr;</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for r in pending_reservations %}
+          <div class="list-group-item px-3 py-2 d-flex align-items-center justify-content-between gap-2">
+            <div class="min-w-0">
+              <div class="d-flex align-items-center gap-2 flex-wrap">
+                <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</span>
+                <span class="badge-status badge-pending">Pending</span>
+              </div>
+              <div class="fw-semibold small text-truncate">{{ r.equipment.name }}</div>
+              <div class="text-muted" style="font-size: 0.72rem;">{{ r.borrower.get_full_name|default:r.borrower.username }} &bull; {{ r.requested_start_date|date:"M d, H:i" }} &rarr; {{ r.requested_end_date|date:"M d, H:i" }}</div>
+            </div>
+            <a href="{% url 'reservation_detail' r.pk %}#review-card" class="btn btn-sm btn-outline-forest py-1 px-2 flex-shrink-0">Review</a>
+          </div>
+          {% empty %}
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-check2-circle fs-4 d-block mb-1"></i>
+            No pending requests.
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-calendar-event me-2" style="color: var(--forest-green);"></i>Return Schedule</span>
+        <a href="{% url 'issuance_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">All Borrowings &rarr;</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="list-group list-group-flush">
+          {% for b in active_borrowings %}
+          <div class="list-group-item px-3 py-2 d-flex align-items-center justify-content-between gap-3 {% if b.is_overdue %}bg-danger bg-opacity-10{% endif %}">
+            <div class="d-flex align-items-center gap-3 min-w-0">
+              <div class="text-center rounded border px-2 py-1 flex-shrink-0 bg-white" style="min-width: 62px; border-color: var(--border-color) !important;">
+                <div class="fw-bold small {% if b.is_overdue %}text-danger{% else %}text-dark{% endif %}" style="line-height: 1.1;">{{ b.expected_return_date|date:"M d" }}</div>
+                <div class="text-muted" style="font-size: 0.7rem;">{{ b.expected_return_date|date:"D H:i" }}</div>
+              </div>
+              <div class="min-w-0">
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                  <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</span>
+                  {% if b.is_overdue %}
+                  <span class="badge-status badge-overdue">Overdue</span>
+                  {% elif b.expected_return_date.date == today_date %}
+                  <span class="badge-status badge-pending">Due Today</span>
+                  {% else %}
+                  <span class="badge-status badge-active">Upcoming</span>
+                  {% endif %}
+                </div>
+                <div class="fw-semibold small text-truncate">{{ b.equipment.name }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ b.borrower.get_full_name|default:b.borrower.username }} &bull; {{ b.time_remaining_or_overdue }}</div>
+              </div>
+            </div>
+            <div class="action-btn-group flex-shrink-0">
+              <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" title="Return QR Pass">
+                <i class="bi bi-qr-code"></i>
+              </a>
+              <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" title="Equipment Profile">
+                <i class="bi bi-eye"></i>
+              </a>
+              {% if is_custodian_or_admin and not b.returned_at %}
+              <a href="{% url 'return_equipment' b.pk %}" class="btn-icon btn-icon-return" title="Process Return">
+                <i class="bi bi-box-arrow-in-down-left"></i>
+              </a>
+              {% endif %}
+            </div>
+          </div>
+          {% empty %}
+          <div class="text-center py-4 text-muted small">
+            <i class="bi bi-calendar-check fs-4 d-block mb-1"></i>
+            No scheduled returns.
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- KPI Metrics Row -->
 <div class="row g-3 mb-4">
@@ -349,112 +460,16 @@
   </div>
 </div>
 
-<!-- Pending Requests & Return Schedule (Staff) -->
-<div class="row g-3 mb-4">
-  <div class="col-lg-6">
-    <div class="card shadow-sm h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold">
-          <i class="bi bi-hourglass-split me-2" style="color: var(--golden-yellow-text);"></i>Pending Requests
-          {% if pending_reservations_count > 0 %}
-          <span class="badge-status badge-pending ms-1">{{ pending_reservations_count }}</span>
-          {% endif %}
-        </span>
-        <a href="{% url 'reservation_list' %}?status=Pending" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">View All &rarr;</a>
-      </div>
-      <div class="card-body p-0">
-        <div class="list-group list-group-flush">
-          {% for r in pending_reservations %}
-          <div class="list-group-item px-3 py-2 d-flex align-items-center justify-content-between gap-2">
-            <div class="min-w-0">
-              <div class="d-flex align-items-center gap-2 flex-wrap">
-                <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</span>
-                <span class="badge-status badge-pending">Pending</span>
-              </div>
-              <div class="fw-semibold small text-truncate">{{ r.equipment.name }}</div>
-              <div class="text-muted" style="font-size: 0.72rem;">
-                {{ r.borrower.get_full_name|default:r.borrower.username }} &bull; {{ r.requested_start_date|date:"M d, H:i" }} &rarr; {{ r.requested_end_date|date:"M d, H:i" }}
-              </div>
-            </div>
-            <a href="{% url 'reservation_detail' r.pk %}#review-card" class="btn btn-sm btn-outline-forest py-1 px-2 flex-shrink-0">
-              Review
-            </a>
-          </div>
-          {% empty %}
-          <div class="text-center py-4 text-muted small">
-            <i class="bi bi-check2-circle fs-4 d-block mb-1"></i>
-            No pending requests.
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="col-lg-6">
-    <div class="card shadow-sm h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-calendar-event me-2" style="color: var(--forest-green);"></i>Return Schedule</span>
-        <a href="{% url 'issuance_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">All Borrowings &rarr;</a>
-      </div>
-      <div class="card-body p-0">
-        <div class="list-group list-group-flush">
-          {% for b in active_borrowings %}
-          <div class="list-group-item px-3 py-2 d-flex align-items-center justify-content-between gap-3 {% if b.is_overdue %}bg-danger bg-opacity-10{% endif %}">
-            <div class="d-flex align-items-center gap-3 min-w-0">
-              <div class="text-center rounded border px-2 py-1 flex-shrink-0 bg-white" style="min-width: 62px; border-color: var(--border-color) !important;">
-                <div class="fw-bold small {% if b.is_overdue %}text-danger{% else %}text-dark{% endif %}" style="line-height: 1.1;">{{ b.expected_return_date|date:"M d" }}</div>
-                <div class="text-muted" style="font-size: 0.7rem;">{{ b.expected_return_date|date:"D H:i" }}</div>
-              </div>
-              <div class="min-w-0">
-                <div class="d-flex align-items-center gap-2 flex-wrap">
-                  <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</span>
-                  {% if b.is_overdue %}
-                  <span class="badge-status badge-overdue">Overdue</span>
-                  {% elif b.expected_return_date.date == today_date %}
-                  <span class="badge-status badge-pending">Due Today</span>
-                  {% else %}
-                  <span class="badge-status badge-active">Upcoming</span>
-                  {% endif %}
-                </div>
-                <div class="fw-semibold small text-truncate">{{ b.equipment.name }}</div>
-                <div class="text-muted" style="font-size: 0.72rem;">{{ b.borrower.get_full_name|default:b.borrower.username }} &bull; {{ b.time_remaining_or_overdue }}</div>
-              </div>
-            </div>
-            <div class="action-btn-group flex-shrink-0">
-              <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" title="Return QR Pass">
-                <i class="bi bi-qr-code"></i>
-              </a>
-              <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" title="Equipment Profile">
-                <i class="bi bi-eye"></i>
-              </a>
-              {% if is_custodian_or_admin and not b.returned_at %}
-              <a href="{% url 'return_equipment' b.pk %}" class="btn-icon btn-icon-return" title="Process Return">
-                <i class="bi bi-box-arrow-in-down-left"></i>
-              </a>
-              {% endif %}
-            </div>
-          </div>
-          {% empty %}
-          <div class="text-center py-4 text-muted small">
-            <i class="bi bi-calendar-check fs-4 d-block mb-1"></i>
-            No scheduled returns.
-          </div>
-          {% endfor %}
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
 <!-- Charts & Balances Row -->
 <div class="row g-3 mb-4">
   <!-- Chart: Equipment by Category -->
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-pie-chart-fill me-2" style="color: var(--forest-green);"></i>Equipment by Category</span>
-        <a href="{% url 'equipment_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">View Registry &rarr;</a>
+        <span class="fw-bold"><i class="bi bi-pie-chart-fill me-2" style="color: var(--forest-green);"></i>Equipment by
+          Category</span>
+        <a href="{% url 'equipment_list' %}" class="small text-decoration-none fw-semibold"
+          style="color: var(--forest-green);">View Registry &rarr;</a>
       </div>
       <div class="card-body">
         <div style="height: 250px; position: relative;">
@@ -468,7 +483,8 @@
   <div class="col-lg-6">
     <div class="card shadow-sm h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-bar-chart-fill me-2" style="color: var(--forest-green);"></i>Inventory Physical Condition</span>
+        <span class="fw-bold"><i class="bi bi-bar-chart-fill me-2" style="color: var(--forest-green);"></i>Inventory
+          Physical Condition</span>
         <span class="badge-status badge-available">{{ total_equipment }} items total</span>
       </div>
       <div class="card-body">
@@ -486,8 +502,10 @@
   <div class="col-lg-7">
     <div class="card shadow-sm h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-arrow-repeat me-2" style="color: var(--forest-green);"></i>Active Borrowing Operations</span>
-        <a href="{% url 'issuance_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">All Records &rarr;</a>
+        <span class="fw-bold"><i class="bi bi-arrow-repeat me-2" style="color: var(--forest-green);"></i>Active
+          Borrowing Operations</span>
+        <a href="{% url 'issuance_list' %}" class="small text-decoration-none fw-semibold"
+          style="color: var(--forest-green);">All Records &rarr;</a>
       </div>
       <div class="card-body p-0">
         <div class="table-responsive">
@@ -505,7 +523,8 @@
               {% for b in active_borrowings %}
               <tr>
                 <td>
-                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</div>
+                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ b.equipment.asset_code }}
+                  </div>
                   <div class="text-truncate" style="max-width: 180px;">{{ b.equipment.name }}</div>
                 </td>
                 <td>
@@ -513,7 +532,8 @@
                   <small class="text-muted">{{ b.borrower.department|default:"Borrower" }}</small>
                 </td>
                 <td>
-                  <div class="{% if b.is_overdue %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"M d, H:i" }}</div>
+                  <div class="{% if b.is_overdue %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"M d,
+                    H:i" }}</div>
                   <small class="text-muted" style="font-size: 0.725rem;">{{ b.time_remaining_or_overdue }}</small>
                 </td>
                 <td>
@@ -527,11 +547,13 @@
                 </td>
                 <td class="text-end">
                   <div class="action-btn-group justify-content-end">
-                    <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" data-bs-toggle="tooltip" title="Equipment Profile">
+                    <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view"
+                      data-bs-toggle="tooltip" title="Equipment Profile">
                       <i class="bi bi-eye"></i>
                     </a>
                     {% if is_custodian_or_admin and not b.returned_at %}
-                    <a href="{% url 'return_equipment' b.pk %}" class="btn-icon btn-icon-return" data-bs-toggle="tooltip" title="Process Return">
+                    <a href="{% url 'return_equipment' b.pk %}" class="btn-icon btn-icon-return"
+                      data-bs-toggle="tooltip" title="Process Return">
                       <i class="bi bi-box-arrow-in-down-left"></i>
                     </a>
                     {% endif %}
@@ -554,9 +576,11 @@
   <div class="col-lg-5">
     <div class="card shadow-sm h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <span class="fw-bold"><i class="bi bi-activity me-2" style="color: var(--forest-green);"></i>Recent Transaction Stream</span>
+        <span class="fw-bold"><i class="bi bi-activity me-2" style="color: var(--forest-green);"></i>Recent Transaction
+          Stream</span>
         {% if is_custodian_or_admin %}
-        <a href="{% url 'audit_history' %}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">Full Audit Log &rarr;</a>
+        <a href="{% url 'audit_history' %}" class="small text-decoration-none fw-semibold"
+          style="color: var(--forest-green);">Full Audit Log &rarr;</a>
         {% endif %}
       </div>
       <div class="card-body p-0">
@@ -569,10 +593,12 @@
             </div>
             <div>
               <strong>{{ r.borrower.username }}</strong> requested
-              <a href="{% url 'equipment_detail' r.equipment.pk %}" class="text-decoration-none fw-bold font-monospace" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</a>
+              <a href="{% url 'equipment_detail' r.equipment.pk %}" class="text-decoration-none fw-bold font-monospace"
+                style="color: var(--forest-green);">{{ r.equipment.asset_code }}</a>
             </div>
             <div class="d-flex justify-content-between align-items-center mt-2">
-              <small class="text-muted"><i class="bi bi-calendar-range me-1"></i>{{ r.requested_start_date|date:"M d" }} &rarr; {{ r.requested_end_date|date:"M d" }}</small>
+              <small class="text-muted"><i class="bi bi-calendar-range me-1"></i>{{ r.requested_start_date|date:"M d" }}
+                &rarr; {{ r.requested_end_date|date:"M d" }}</small>
               {% if r.status == 'Approved' %}
               <span class="badge-status badge-approved">Approved</span>
               {% elif r.status == 'Rejected' %}
@@ -598,10 +624,10 @@
 {% block extra_js %}
 {% if not is_borrower %}
 <script>
-document.addEventListener('DOMContentLoaded', function() {
-  // 1. Category Distribution Chart (Royal Violet, Lilac, Sunlit Peach & Amber)
-  const categoryLabels = [{% for c in category_counts %}'{{ c.name }}',{% endfor %}];
-  const categoryData = [{% for c in category_counts %}{{ c.equipment_count }},{% endfor %}];
+do cumen    addEventListener('DOMContentLoaded', function() {
+  // 1. Category Distributio    Chart (Royal Violet, Lilac, Sunlit Peach & Amber)
+  const categoryLab els = [{% for c in category_counts %}'{{ c.name }}',{% endfor %}];
+  c onst categoryData = [ {%  for c in category_counts %}{{ c.equipment_count }},{% endfor %}];
 
   const catCtx = document.getElementById('categoryChart').getContext('2d');
   new Chart(catCtx, {
@@ -633,8 +659,8 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 
   // 2. Condition Distribution Chart (Lavender, Violet, Peach bars)
-  const conditionLabels = [{% for cd in condition_counts %}'{{ cd.condition }}',{% endfor %}];
-  const conditionData = [{% for cd in condition_counts %}{{ cd.count }},{% endfor %}];
+  const conditionLabels = [{ % for cd in condition_counts %}'{{ cd.condition }}',{% endfor %}];
+  cons t conditionD at a = [{% for cd in condition_counts %}{{ cd.count }},{% endfor %}];
 
   const condCtx = document.getElementById('conditionChart').getContext('2d');
   new Chart(condCtx, {
@@ -656,7 +682,7 @@ document.addEventListener('DOMContentLoaded', function() {
       },
       scales: {
         y: { beginAtZero: true, ticks: { precision: 0 } },
-        x: { grid: { display: false } }
+        x: { g: false } }
       }
     }
   });
