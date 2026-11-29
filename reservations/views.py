@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Q, Case, When, IntegerField
 from django.shortcuts import render, redirect, get_object_or_404
 from django.utils import timezone
 from accounts.models import User
@@ -48,6 +48,16 @@ def reservation_list_view(request):
             Q(borrower__last_name__icontains=q) |
             Q(purpose__icontains=q)
         )
+
+    # Prioritize pending reservations awaiting custodian review at the top
+    queryset = queryset.annotate(
+        urgency_priority=Case(
+            When(status=Reservation.Status.PENDING, then=0),
+            When(status=Reservation.Status.APPROVED, then=1),
+            default=2,
+            output_field=IntegerField(),
+        )
+    ).order_by('urgency_priority', '-created_at')
 
     paginator = Paginator(queryset, 12)
     page_number = request.GET.get('page')
@@ -202,6 +212,16 @@ def issuance_list_view(request):
             Q(borrower__first_name__icontains=q) |
             Q(borrower__last_name__icontains=q)
         )
+
+    # Prioritize overdue borrowings needing urgent intervention at the top
+    queryset = queryset.annotate(
+        urgency_priority=Case(
+            When(status=BorrowingRecord.Status.OVERDUE, then=0),
+            When(status=BorrowingRecord.Status.ACTIVE, then=1),
+            default=2,
+            output_field=IntegerField(),
+        )
+    ).order_by('urgency_priority', 'expected_return_date', '-issued_at')
 
     paginator = Paginator(queryset, 12)
     page_number = request.GET.get('page')

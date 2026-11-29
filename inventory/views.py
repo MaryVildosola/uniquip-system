@@ -1,7 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db.models import Q, Case, When, IntegerField
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from accounts.models import User
@@ -57,6 +57,17 @@ def equipment_list_view(request):
         queryset = queryset.filter(is_active=True)
     elif active_filter == 'inactive':
         queryset = queryset.filter(is_active=False)
+
+    # Prioritize critical conditions needing urgent intervention at the top
+    queryset = queryset.annotate(
+        urgency_priority=Case(
+            When(condition=Equipment.Condition.DAMAGED, then=0),
+            When(condition=Equipment.Condition.MAINTENANCE, then=1),
+            When(condition=Equipment.Condition.FAIR, then=2),
+            default=3,
+            output_field=IntegerField(),
+        )
+    ).order_by('urgency_priority', '-created_at')
 
     paginator = Paginator(queryset, 12)
     page_number = request.GET.get('page')
