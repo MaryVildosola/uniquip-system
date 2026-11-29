@@ -2,10 +2,10 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Q, Case, When, IntegerField
-from django.http import HttpResponse
+from django.http import HttpResponse, HttpResponseForbidden
 from django.shortcuts import render, redirect, get_object_or_404
 from accounts.models import User
-from accounts.permissions import custodian_or_admin_required
+from accounts.permissions import admin_required, custodian_or_admin_required
 from inventory.forms import EquipmentForm, CategoryForm
 from inventory.models import Equipment, Category
 from reservations.models import Reservation, BorrowingRecord
@@ -73,7 +73,10 @@ def equipment_list_view(request):
     page_number = request.GET.get('page')
     page_obj = paginator.get_page(page_number)
 
-    categories = Category.objects.all()
+    if request.user.is_custodian and request.user.assigned_categories.exists():
+        categories = request.user.assigned_categories.all()
+    else:
+        categories = Category.objects.all()
 
     return render(request, 'inventory/equipment_list.html', {
         'page_obj': page_obj,
@@ -92,11 +95,21 @@ def equipment_list_view(request):
 def equipment_detail_view(request, pk):
     equipment = get_object_or_404(Equipment.objects.select_related('category'), pk=pk)
 
-    # Recent reservations
-    recent_reservations = Reservation.objects.filter(equipment=equipment).select_related('borrower')[:5]
+    if request.user.role == User.Role.STUDENT and equipment.access_level == Equipment.AccessLevel.FACULTY_ONLY:
+        return HttpResponseForbidden("Access denied: Faculty-only equipment.")
+    if request.user.is_custodian and request.user.assigned_categories.exists():
+        if not request.user.assigned_categories.filter(pk=equipment.category_id).exists():
+            return HttpResponseForbidden("Access denied: Equipment is outside your assigned categories.")
 
-    # Recent borrowings
-    recent_borrowings = BorrowingRecord.objects.filter(equipment=equipment).select_related('borrower', 'issued_by')[:5]
+    # Recent reservations & borrowings (borrowers only see their own)
+    recent_reservations = Reservation.objects.filter(equipment=equipment).select_related('borrower')
+    recent_borrowings = BorrowingRecord.objects.filter(equipment=equipment).select_related('borrower', 'issued_by')
+    if request.user.is_borrower:
+        recent_reservations = recent_reservations.filter(borrower=request.user)
+        recent_borrowings = recent_borrowings.filter(borrower=request.user)
+
+    recent_reservations = recent_reservations[:5]
+    recent_borrowings = recent_borrowings[:5]
 
     return render(request, 'inventory/equipment_detail.html', {
         'equipment': equipment,
@@ -128,6 +141,9 @@ def equipment_create_view(request):
 @custodian_or_admin_required
 def equipment_update_view(request, pk):
     equipment = get_object_or_404(Equipment, pk=pk)
+    if request.user.is_custodian and request.user.assigned_categories.exists():
+        if not request.user.assigned_categories.filter(pk=equipment.category_id).exists():
+            return HttpResponseForbidden("Access denied: Equipment is outside your assigned categories.")
     if request.method == 'POST':
         form = EquipmentForm(request.POST, instance=equipment)
         if form.is_valid():
@@ -149,6 +165,9 @@ def equipment_update_view(request, pk):
 @custodian_or_admin_required
 def equipment_toggle_active_view(request, pk):
     equipment = get_object_or_404(Equipment, pk=pk)
+    if request.user.is_custodian and request.user.assigned_categories.exists():
+        if not request.user.assigned_categories.filter(pk=equipment.category_id).exists():
+            return HttpResponseForbidden("Access denied: Equipment is outside your assigned categories.")
     if equipment.is_active:
         equipment.soft_deactivate()
         messages.warning(request, f"Equipment '{equipment.asset_code}' has been soft-deactivated.")
@@ -171,9 +190,12 @@ def equipment_qr_badge_view(request, pk):
 
 
 @login_required
-@custodian_or_admin_required
+@admin_required
 def category_list_view(request):
-    categories = Category.objects.all()
+    if request.user.is_custodian and request.user.assigned_categories.exists():
+        categories = request.user.assigned_categories.all()
+    else:
+        categories = Category.objects.all()
     if request.method == 'POST':
         form = CategoryForm(request.POST)
         if form.is_valid():

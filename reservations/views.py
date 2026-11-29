@@ -28,9 +28,11 @@ def reservation_list_view(request):
     """
     queryset = Reservation.objects.select_related('borrower', 'equipment', 'reviewed_by').all()
 
-    # Role scoping: borrowers only see their own
+    # Role scoping: borrowers only see their own; custodians see assigned categories
     if request.user.is_borrower:
         queryset = queryset.filter(borrower=request.user)
+    elif request.user.is_custodian and request.user.assigned_categories.exists():
+        queryset = queryset.filter(equipment__category__in=request.user.assigned_categories.all())
 
     # Status filter
     status = request.GET.get('status')
@@ -198,6 +200,8 @@ def issuance_list_view(request):
 
     if request.user.is_borrower:
         queryset = queryset.filter(borrower=request.user)
+    elif request.user.is_custodian and request.user.assigned_categories.exists():
+        queryset = queryset.filter(equipment__category__in=request.user.assigned_categories.all())
 
     status = request.GET.get('status')
     if status in [s[0] for s in BorrowingRecord.Status.choices]:

@@ -67,7 +67,8 @@ def profile_view(request):
 
 
 @login_required
-@custodian_or_admin_required
+@login_required
+@admin_required
 def user_list_view(request):
     queryset = User.objects.all().order_by('role', 'username')
 

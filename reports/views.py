@@ -54,12 +54,31 @@ def dashboard_view(request):
     # Trigger background overdue check
     monitor_and_sync_overdue_borrowings()
 
-    total_equipment = Equipment.objects.count()
-    active_equipment = Equipment.objects.filter(is_active=True).count()
-    available_equipment = Equipment.objects.filter(is_active=True, status=Equipment.Status.AVAILABLE).count()
-    borrowed_equipment = Equipment.objects.filter(status=Equipment.Status.BORROWED).count()
-    reserved_equipment = Equipment.objects.filter(status=Equipment.Status.RESERVED).count()
-    deactivated_equipment = Equipment.objects.filter(is_active=False).count()
+    # Scope equipment, categories, borrowings, and reservations by user role
+    equipment_qs = Equipment.objects.all()
+    category_qs = Category.objects.all()
+    borrowing_qs = BorrowingRecord.objects.all()
+    reservation_qs = Reservation.objects.all()
+
+    if request.user.role == User.Role.STUDENT:
+        equipment_qs = equipment_qs.filter(access_level=Equipment.AccessLevel.ALL)
+    elif request.user.is_custodian and request.user.assigned_categories.exists():
+        assigned = request.user.assigned_categories.all()
+        equipment_qs = equipment_qs.filter(category__in=assigned)
+        category_qs = category_qs.filter(pk__in=assigned)
+        borrowing_qs = borrowing_qs.filter(equipment__category__in=assigned)
+        reservation_qs = reservation_qs.filter(equipment__category__in=assigned)
+
+    if request.user.is_borrower:
+        borrowing_qs = borrowing_qs.filter(borrower=request.user)
+        reservation_qs = reservation_qs.filter(borrower=request.user)
+
+    total_equipment = equipment_qs.count()
+    active_equipment = equipment_qs.filter(is_active=True).count()
+    available_equipment = equipment_qs.filter(is_active=True, status=Equipment.Status.AVAILABLE).count()
+    borrowed_equipment = equipment_qs.filter(status=Equipment.Status.BORROWED).count()
+    reserved_equipment = equipment_qs.filter(status=Equipment.Status.RESERVED).count()
+    deactivated_equipment = equipment_qs.filter(is_active=False).count()
 
     # Utilization rate calculation
     utilization_rate = 0.0
@@ -67,13 +86,13 @@ def dashboard_view(request):
         utilization_rate = round(((borrowed_equipment + reserved_equipment) / active_equipment) * 100, 1)
 
     # Condition distribution
-    condition_counts = Equipment.objects.values('condition').annotate(count=Count('id')).order_by('-count')
+    condition_counts = equipment_qs.values('condition').annotate(count=Count('id')).order_by('-count')
 
     # Category distribution
-    category_counts = Category.objects.annotate(equipment_count=Count('equipment_items')).order_by('-equipment_count')
+    category_counts = category_qs.annotate(equipment_count=Count('equipment_items')).order_by('-equipment_count')
 
-    # Active and Overdue borrowings
-    active_borrowings = BorrowingRecord.objects.filter(
+    # Active and Overdue borrowings (role-scoped)
+    active_borrowings = borrowing_qs.filter(
         status__in=[BorrowingRecord.Status.ACTIVE, BorrowingRecord.Status.OVERDUE]
     ).select_related('equipment', 'borrower').order_by('expected_return_date')
 
@@ -81,19 +100,19 @@ def dashboard_view(request):
         expected_return_date__lt=now
     )
 
-    pending_reservations_count = Reservation.objects.filter(status=Reservation.Status.PENDING).count()
+    pending_reservations_count = reservation_qs.filter(status=Reservation.Status.PENDING).count()
 
     # User specific data if borrower
     user_reservations = None
     user_active_borrowings = None
     if request.user.is_borrower:
-        user_reservations = Reservation.objects.filter(borrower=request.user).select_related('equipment')[:5]
-        user_active_borrowings = BorrowingRecord.objects.filter(borrower=request.user, returned_at__isnull=True).select_related('equipment')
+        user_reservations = reservation_qs.select_related('equipment')[:5]
+        user_active_borrowings = borrowing_qs.filter(returned_at__isnull=True).select_related('equipment')
 
-    # Recent Audit Activity (reservations + issuances + returns)
-    recent_reservations = Reservation.objects.select_related('borrower', 'equipment').order_by('-created_at')[:5]
-    recent_issuances = BorrowingRecord.objects.select_related('borrower', 'equipment', 'issued_by').order_by('-issued_at')[:5]
-    recent_returns = BorrowingRecord.objects.filter(returned_at__isnull=False).select_related('borrower', 'equipment', 'returned_by_custodian').order_by('-returned_at')[:5]
+    # Recent Audit Activity (role-scoped)
+    recent_reservations = reservation_qs.select_related('borrower', 'equipment').order_by('-created_at')[:5]
+    recent_issuances = borrowing_qs.select_related('borrower', 'equipment', 'issued_by').order_by('-issued_at')[:5]
+    recent_returns = borrowing_qs.filter(returned_at__isnull=False).select_related('borrower', 'equipment', 'returned_by_custodian').order_by('-returned_at')[:5]
 
     return render(request, 'reports/dashboard.html', {
         'total_equipment': total_equipment,
@@ -128,6 +147,11 @@ def audit_history_view(request):
 
     reservations_qs = Reservation.objects.select_related('borrower', 'equipment', 'reviewed_by').all()
     borrowings_qs = BorrowingRecord.objects.select_related('borrower', 'equipment', 'issued_by', 'returned_by_custodian').all()
+
+    if request.user.is_custodian and request.user.assigned_categories.exists():
+        assigned = request.user.assigned_categories.all()
+        reservations_qs = reservations_qs.filter(equipment__category__in=assigned)
+        borrowings_qs = borrowings_qs.filter(equipment__category__in=assigned)
 
     if q:
         reservations_qs = reservations_qs.filter(
