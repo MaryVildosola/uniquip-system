@@ -102,12 +102,20 @@ def dashboard_view(request):
 
     pending_reservations_count = reservation_qs.filter(status=Reservation.Status.PENDING).count()
 
-    # User specific data if borrower
+    # User specific data if borrower (pending & approved reservations first)
     user_reservations = None
     user_active_borrowings = None
     if request.user.is_borrower:
-        user_reservations = reservation_qs.select_related('equipment')[:5]
-        user_active_borrowings = borrowing_qs.filter(returned_at__isnull=True).select_related('equipment')
+        from django.db.models import Case, When, IntegerField
+        user_reservations = reservation_qs.select_related('equipment').annotate(
+            urgency_priority=Case(
+                When(status=Reservation.Status.PENDING, then=0),
+                When(status=Reservation.Status.APPROVED, then=1),
+                default=2,
+                output_field=IntegerField(),
+            )
+        ).order_by('urgency_priority', '-created_at')[:8]
+        user_active_borrowings = active_borrowings[:8]
 
     # Recent Audit Activity (role-scoped)
     recent_reservations = reservation_qs.select_related('borrower', 'equipment').order_by('-created_at')[:5]

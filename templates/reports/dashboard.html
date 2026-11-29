@@ -1,8 +1,231 @@
 {% extends 'base.html' %}
-{% block title %}Executive Dashboard{% endblock %}
-{% block page_heading %}University Equipment Management Dashboard{% endblock %}
+{% block title %}{% if is_borrower %}My Dashboard{% else %}Executive Dashboard{% endif %}{% endblock %}
+{% block page_heading %}{% if is_borrower %}My Equipment &amp; Borrowings{% else %}University Equipment Management Dashboard{% endif %}{% endblock %}
 
 {% block content %}
+{% if is_borrower %}
+<!-- Borrower / Student Portal Dashboard -->
+{% if overdue_borrowings %}
+<div class="alert-urgent-overdue p-3 shadow-sm mb-4">
+  <div class="d-flex align-items-center justify-content-between mb-2">
+    <div class="fw-bold fs-6 d-flex align-items-center gap-2" style="color: var(--red-orange);">
+      <i class="bi bi-exclamation-octagon-fill fs-5"></i>
+      <span>Urgent: Overdue Items to Return</span>
+    </div>
+    <a href="{% url 'issuance_list' %}?status=Overdue" class="btn btn-sm btn-primary">
+      View Overdue
+    </a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm table-borderless align-middle mb-0 small">
+      <thead>
+        <tr class="border-bottom" style="border-color: var(--red-orange-border) !important; color: var(--red-orange-text);">
+          <th>Equipment</th>
+          <th>Due</th>
+          <th>Overdue</th>
+          <th class="text-end">Details</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for ov in overdue_borrowings %}
+        <tr>
+          <td>
+            <strong class="font-monospace" style="color: var(--forest-green);">{{ ov.equipment.asset_code }}</strong>
+            <div class="fw-semibold">{{ ov.equipment.name }}</div>
+          </td>
+          <td class="text-danger fw-bold">{{ ov.expected_return_date|date:"M d, H:i" }}</td>
+          <td><span class="badge-status badge-overdue">{{ ov.time_remaining_or_overdue }}</span></td>
+          <td class="text-end">
+            <a href="{% url 'equipment_detail' ov.equipment.pk %}" class="btn-icon btn-icon-view ms-auto" title="View Equipment">
+              <i class="bi bi-eye"></i>
+            </a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endif %}
+
+<!-- Borrower KPI Row -->
+<div class="row g-3 mb-4">
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card shadow-sm h-100 {% if overdue_count > 0 %}border-danger border-opacity-50{% endif %}">
+      <div class="stat-icon stat-icon-redorange">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+      </div>
+      <div class="min-w-0" style="min-width: 0;">
+        <div class="stat-val" style="color: var(--red-orange);">{{ overdue_count }}</div>
+        <div class="stat-label">Overdue Items</div>
+        {% if overdue_count > 0 %}
+        <span class="badge-status badge-overdue mt-1"><i class="bi bi-clock-history"></i> Return ASAP</span>
+        {% else %}
+        <span class="badge-status badge-available mt-1"><i class="bi bi-shield-check"></i> All On Time</span>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="stat-icon stat-icon-yellowgreen">
+        <i class="bi bi-arrow-left-right"></i>
+      </div>
+      <div class="min-w-0" style="min-width: 0;">
+        <div class="stat-val">{{ user_active_borrowings|length }}</div>
+        <div class="stat-label">Currently Borrowed</div>
+        <span class="badge-status badge-active mt-1"><i class="bi bi-activity"></i> Active Loans</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="stat-icon stat-icon-yellow">
+        <i class="bi bi-hourglass-split"></i>
+      </div>
+      <div class="min-w-0" style="min-width: 0;">
+        <div class="stat-val" style="color: var(--golden-yellow-text);">{{ pending_reservations_count }}</div>
+        <div class="stat-label">Pending Requests</div>
+        <span class="badge-status badge-pending mt-1"><i class="bi bi-clock"></i> Awaiting Review</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-3 col-sm-6 col-12">
+    <div class="card stat-card shadow-sm h-100">
+      <div class="stat-icon stat-icon-forest">
+        <i class="bi bi-box-seam"></i>
+      </div>
+      <div class="min-w-0" style="min-width: 0;">
+        <div class="stat-val">{{ available_equipment }}</div>
+        <div class="stat-label">Available Equipment</div>
+        <a href="{% url 'equipment_list' %}" class="badge-status badge-available text-decoration-none mt-1">
+          <i class="bi bi-search"></i> Browse Items
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Borrower Active Borrowings & Pending Reservations -->
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-box-arrow-up-right me-2" style="color: var(--forest-green);"></i>My Borrowed Items</span>
+        <a href="{% url 'issuance_list' %}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green);">View All &rarr;</a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr>
+                <th>Equipment</th>
+                <th>Return Due</th>
+                <th>Status</th>
+                <th class="text-end">View</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for b in user_active_borrowings %}
+              <tr class="{% if b.is_overdue %}table-warning table-opacity-25{% endif %}">
+                <td>
+                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</div>
+                  <div class="fw-semibold">{{ b.equipment.name }}</div>
+                </td>
+                <td>
+                  <div class="{% if b.is_overdue %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"M d, H:i" }}</div>
+                  <small class="text-muted">{{ b.time_remaining_or_overdue }}</small>
+                </td>
+                <td>
+                  {% if b.status == 'Overdue' %}
+                  <span class="badge-status badge-overdue"><i class="bi bi-exclamation-circle me-1"></i>Overdue</span>
+                  {% else %}
+                  <span class="badge-status badge-active"><i class="bi bi-clock-history me-1"></i>Active</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view ms-auto" title="Equipment Profile">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">No items currently borrowed.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card shadow-sm h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span class="fw-bold"><i class="bi bi-calendar2-check me-2" style="color: var(--forest-green);"></i>My Reservations</span>
+        <a href="{% url 'reservation_create' %}" class="btn btn-sm btn-primary py-1 px-2">
+          <i class="bi bi-plus-lg me-1"></i>Reserve
+        </a>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0 small">
+            <thead>
+              <tr>
+                <th>Equipment</th>
+                <th>Schedule</th>
+                <th>Status</th>
+                <th class="text-end">View</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for r in user_reservations %}
+              <tr>
+                <td>
+                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ r.equipment.asset_code }}</div>
+                  <div class="fw-semibold">{{ r.equipment.name }}</div>
+                </td>
+                <td>
+                  <div>{{ r.requested_start_date|date:"M d, H:i" }}</div>
+                  <div class="text-muted">&rarr; {{ r.requested_end_date|date:"M d, H:i" }}</div>
+                </td>
+                <td>
+                  {% if r.status == 'Pending' %}
+                  <span class="badge-status badge-pending">Pending</span>
+                  {% elif r.status == 'Approved' %}
+                  <span class="badge-status badge-approved">Approved</span>
+                  {% elif r.status == 'Rejected' %}
+                  <span class="badge-status badge-rejected">Rejected</span>
+                  {% else %}
+                  <span class="badge-status badge-deactivated">{{ r.status }}</span>
+                  {% endif %}
+                </td>
+                <td class="text-end">
+                  <a href="{% url 'reservation_detail' r.pk %}" class="btn-icon btn-icon-view ms-auto" title="View Reservation">
+                    <i class="bi bi-eye"></i>
+                  </a>
+                </td>
+              </tr>
+              {% empty %}
+              <tr>
+                <td colspan="4" class="text-center py-4 text-muted">No reservation requests yet.</td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% else %}
+<!-- Staff (Admin / Custodian) Executive Dashboard -->
 <!-- Overdue Alert Callout (Vibrant Red-Orange Alert) -->
 {% if overdue_borrowings %}
 <div class="alert-urgent-overdue p-3 shadow-sm mb-4">
@@ -269,9 +492,11 @@
     </div>
   </div>
 </div>
+{% endif %}
 {% endblock %}
 
 {% block extra_js %}
+{% if not is_borrower %}
 <script>
 document.addEventListener('DOMContentLoaded', function() {
   // 1. Category Distribution Chart (Royal Violet, Lilac, Sunlit Peach & Amber)
@@ -337,4 +562,5 @@ document.addEventListener('DOMContentLoaded', function() {
   });
 });
 </script>
+{% endif %}
 {% endblock %}
