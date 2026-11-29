@@ -674,6 +674,17 @@ class Command(BaseCommand):
                 'release_notes': 'Drone airframe, 4x TB60 flight batteries, BS60 charging station, and Zenmuse P1 camera kit.',
                 'status': BorrowingRecord.Status.OVERDUE,
             },
+            # Overdue 3: Digital Signal Processing Book (John Doe - Student) - 1 day overdue
+            {
+                'equipment': equipment_dict['UNIV-BOOK-2026-025'],
+                'borrower': users['john_doe'],
+                'issued_by': users['custodian'],
+                'issued_at': now - timedelta(days=4),
+                'expected_return_date': now - timedelta(days=1),
+                'condition_on_release': Equipment.Condition.GOOD,
+                'release_notes': 'Hardcover reserve textbook issued for DSP coursework.',
+                'status': BorrowingRecord.Status.OVERDUE,
+            },
             # Returned 1: Sony A7 IV (Prof. Ramon Garcia - Faculty) - Returned Good
             {
                 'equipment': equipment_dict['UNIV-AV-2026-010'],
