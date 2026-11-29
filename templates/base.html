@@ -138,15 +138,63 @@
         </a>
         {% endif %}
 
-        <!-- In-App Notification Bell -->
-        <a href="{% url 'notification_list' %}" class="btn btn-outline-secondary btn-icon position-relative" title="Notifications">
-          <i class="bi bi-bell"></i>
-          {% if unread_notifications_count > 0 %}
-          <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="font-size: 0.65rem; background-color: var(--red-orange); color: #FFFFFF;">
-            {{ unread_notifications_count }}
-          </span>
-          {% endif %}
-        </a>
+        <!-- In-App Notification Overlay Dropdown -->
+        <div class="dropdown">
+          <button class="btn btn-outline-secondary btn-icon position-relative" type="button" id="notificationBellBtn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="Notifications">
+            <i class="bi bi-bell"></i>
+            {% if unread_notifications_count > 0 %}
+            <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill" style="font-size: 0.65rem; background-color: var(--red-orange); color: #FFFFFF;">
+              {{ unread_notifications_count }}
+            </span>
+            {% endif %}
+          </button>
+          <div class="dropdown-menu dropdown-menu-end shadow-lg border p-0" aria-labelledby="notificationBellBtn" style="width: min(360px, calc(100vw - 2rem)); border-color: var(--border-color) !important; border-radius: 0.75rem; overflow: hidden;">
+            <div class="d-flex align-items-center justify-content-between px-3 py-2 border-bottom bg-light" style="border-color: var(--border-color) !important;">
+              <span class="fw-bold small" style="color: var(--text-main);">
+                <i class="bi bi-bell me-1" style="color: var(--forest-green);"></i>Notifications
+              </span>
+              {% if unread_notifications_count > 0 %}
+              <a href="{% url 'notification_mark_all_read' %}?next={{ request.get_full_path|urlencode }}" class="small text-decoration-none fw-semibold" style="color: var(--forest-green); font-size: 0.75rem;">
+                <i class="bi bi-check2-all me-1"></i>Mark all read
+              </a>
+              {% endif %}
+            </div>
+            <div style="max-height: 360px; overflow-y: auto;">
+              {% for notif in recent_notifications %}
+              <a href="{% url 'notification_mark_read' notif.pk %}?next={{ request.get_full_path|urlencode }}" class="d-flex align-items-start gap-2 px-3 py-2 border-bottom text-decoration-none {% if not notif.is_read %}bg-light{% endif %}" style="border-color: var(--border-subtle) !important; color: var(--text-main);">
+                <div class="mt-1 flex-shrink-0">
+                  {% if notif.notification_type == 'Overdue' %}
+                  <i class="bi bi-exclamation-triangle-fill" style="color: var(--red-orange);"></i>
+                  {% elif notif.notification_type == 'Reservation' %}
+                  <i class="bi bi-calendar2-check-fill" style="color: var(--forest-green);"></i>
+                  {% elif notif.notification_type == 'Issuance' %}
+                  <i class="bi bi-box-arrow-up-right" style="color: var(--yellow-green-text);"></i>
+                  {% elif notif.notification_type == 'Return' %}
+                  <i class="bi bi-arrow-down-left-circle-fill" style="color: var(--forest-green);"></i>
+                  {% else %}
+                  <i class="bi bi-info-circle-fill text-secondary"></i>
+                  {% endif %}
+                </div>
+                <div class="min-w-0 flex-grow-1">
+                  <div class="d-flex align-items-center justify-content-between gap-2">
+                    <span class="small {% if not notif.is_read %}fw-bold{% else %}fw-semibold{% endif %} text-truncate">{{ notif.title }}</span>
+                    {% if not notif.is_read %}
+                    <span class="rounded-circle flex-shrink-0" style="width: 7px; height: 7px; background-color: var(--forest-green);"></span>
+                    {% endif %}
+                  </div>
+                  <div class="text-muted" style="font-size: 0.75rem; line-height: 1.3;">{{ notif.message }}</div>
+                  <div class="text-secondary mt-1" style="font-size: 0.68rem;">{{ notif.created_at|date:"M d, H:i" }}</div>
+                </div>
+              </a>
+              {% empty %}
+              <div class="text-center py-4 px-3 text-muted small">
+                <i class="bi bi-bell-slash fs-4 d-block mb-1"></i>
+                No notifications yet.
+              </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
 
         <!-- User Dropdown Menu -->
         <div class="dropdown">
@@ -157,7 +205,6 @@
           <ul class="dropdown-menu dropdown-menu-end shadow-sm border" style="border-color: var(--border-color) !important;">
             <li><h6 class="dropdown-header text-muted">{{ request.user.email|default:"Authenticated" }}</h6></li>
             <li><a class="dropdown-item" href="{% url 'profile' %}"><i class="bi bi-person me-2 text-muted"></i>My Profile</a></li>
-            <li><a class="dropdown-item" href="{% url 'notification_list' %}"><i class="bi bi-bell me-2 text-muted"></i>Notifications</a></li>
             <li><hr class="dropdown-divider"></li>
             <li><a class="dropdown-item text-danger fw-semibold" href="{% url 'logout' %}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
           </ul>

@@ -342,18 +342,12 @@ def return_equipment_view(request, pk):
 
 @login_required
 def notification_list_view(request):
-    notifications = Notification.objects.filter(recipient=request.user).order_by('-created_at')
-    paginator = Paginator(notifications, 20)
-    page_number = request.GET.get('page')
-    page_obj = paginator.get_page(page_number)
-
-    return render(request, 'reservations/notifications.html', {
-        'page_obj': page_obj,
-    })
+    return redirect('dashboard')
 
 
 @login_required
 def notification_mark_read_view(request, pk=None):
+    next_url = request.GET.get('next') or request.META.get('HTTP_REFERER') or 'dashboard'
     if pk:
         notification = get_object_or_404(Notification, pk=pk, recipient=request.user)
         notification.is_read = True
@@ -365,4 +359,4 @@ def notification_mark_read_view(request, pk=None):
         Notification.objects.filter(recipient=request.user, is_read=False).update(is_read=True)
         messages.success(request, "All notifications marked as read.")
 
-    return redirect('notification_list')
+    return redirect(next_url)
