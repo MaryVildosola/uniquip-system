@@ -4,6 +4,7 @@ from django.core.paginator import Paginator
 from django.db.models import Q
 from django.http import HttpResponse
 from django.shortcuts import render, redirect, get_object_or_404
+from accounts.models import User
 from accounts.permissions import custodian_or_admin_required
 from inventory.forms import EquipmentForm, CategoryForm
 from inventory.models import Equipment, Category
