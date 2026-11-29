@@ -31,10 +31,13 @@ class ReservationRequestForm(forms.ModelForm):
             }),
         }
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args, user=None, **kwargs):
         super().__init__(*args, **kwargs)
-        # Limit choices to active equipment
-        self.fields['equipment'].queryset = Equipment.objects.filter(is_active=True).select_related('category')
+        # Limit choices to active equipment (and exclude Faculty-Only items for Students)
+        qs = Equipment.objects.filter(is_active=True).select_related('category')
+        if user and getattr(user, 'role', None) == User.Role.STUDENT:
+            qs = qs.filter(access_level=Equipment.AccessLevel.ALL)
+        self.fields['equipment'].queryset = qs
 
     def clean(self):
         cleaned_data = super().clean()

@@ -179,7 +179,7 @@ class EquipmentViewSet(viewsets.ModelViewSet):
         if not code:
             return Response({'detail': 'Query parameter "code" is required.'}, status=status.HTTP_400_BAD_REQUEST)
 
-        equipment = Equipment.objects.filter(asset_code__iexact=code.strip()).select_related('category').first()
+        equipment = self.get_queryset().filter(asset_code__iexact=code.strip()).first()
         if not equipment:
             return Response({'detail': f'Equipment with asset code "{code}" not found.'}, status=status.HTTP_404_NOT_FOUND)
 

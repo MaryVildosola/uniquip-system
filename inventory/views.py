@@ -20,7 +20,7 @@ def equipment_list_view(request):
     queryset = Equipment.objects.select_related('category').all()
 
     if request.user.role == User.Role.STUDENT:
-        queryset = queryset.filter(access_level=Equipment.AccessLevel.ALL)
+        queryset = queryset.filter(access_level=Equipment.AccessLevel.ALL, is_active=True)
     elif request.user.is_custodian and request.user.assigned_categories.exists():
         queryset = queryset.filter(category__in=request.user.assigned_categories.all())
 
@@ -184,6 +184,8 @@ def equipment_qr_badge_view(request, pk):
     for standard label sheets or high-resolution badge printing.
     """
     equipment = get_object_or_404(Equipment.objects.select_related('category'), pk=pk)
+    if request.user.role == User.Role.STUDENT and equipment.access_level == Equipment.AccessLevel.FACULTY_ONLY:
+        return HttpResponseForbidden("Access denied: Faculty-only equipment.")
     return render(request, 'inventory/qr_badge.html', {
         'equipment': equipment,
     })

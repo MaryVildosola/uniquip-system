@@ -84,7 +84,7 @@ def reservation_create_view(request):
         initial['equipment'] = equipment_id
 
     if request.method == 'POST':
-        form = ReservationRequestForm(request.POST)
+        form = ReservationRequestForm(request.POST, user=request.user)
         if form.is_valid():
             try:
                 reservation = create_reservation_with_lock(
@@ -106,7 +106,7 @@ def reservation_create_view(request):
                 messages.error(request, str(e))
                 form.add_error(None, str(e))
     else:
-        form = ReservationRequestForm(initial=initial)
+        form = ReservationRequestForm(initial=initial, user=request.user)
 
     return render(request, 'reservations/reservation_form.html', {
         'form': form,
