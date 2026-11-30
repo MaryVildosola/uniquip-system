@@ -366,6 +366,17 @@ def borrowing_return_qr_view(request, pk):
     })
 
 
+@login_required
+def borrowing_redirect_view(request, pk):
+    """
+    Backwards-compatible redirect for legacy /borrowings/<pk>/ notification links.
+    """
+    borrowing = get_object_or_404(BorrowingRecord, pk=pk)
+    if not borrowing.returned_at:
+        return redirect('borrowing_return_qr', pk=borrowing.pk)
+    return redirect('issuance_list')
+
+
 # ==========================================
 # In-App Notifications
 # ==========================================

@@ -101,6 +101,11 @@ def create_reservation_with_lock(borrower, equipment_id, start_date, end_date, p
             status=Reservation.Status.PENDING,
         )
 
+        # Mark equipment as Reserved immediately so other users don't see it as Available
+        if equipment.status == Equipment.Status.AVAILABLE:
+            equipment.status = Equipment.Status.RESERVED
+            equipment.save(update_fields=['status', 'updated_at'])
+
         # Notify custodians and borrower
         send_notification(
             recipient=borrower,
@@ -191,14 +196,14 @@ def reject_reservation_service(reservation_id, reviewer, review_notes):
         reservation.reviewed_at = timezone.now()
         reservation.save(update_fields=['status', 'reviewed_by', 'review_notes', 'reviewed_at', 'updated_at'])
 
-        # If equipment was marked Reserved only due to this and has no other approved reservations, revert to Available
+        # If equipment was marked Reserved only due to this and has no other pending/approved reservations, revert to Available
         equipment = reservation.equipment
-        has_other_approved = Reservation.objects.filter(
+        has_other_active_res = Reservation.objects.filter(
             equipment=equipment,
-            status=Reservation.Status.APPROVED,
+            status__in=[Reservation.Status.APPROVED, Reservation.Status.PENDING],
             requested_end_date__gt=timezone.now()
         ).exists()
-        if not has_other_approved and equipment.status == Equipment.Status.RESERVED:
+        if not has_other_active_res and equipment.status == Equipment.Status.RESERVED:
             equipment.status = Equipment.Status.AVAILABLE
             equipment.save(update_fields=['status', 'updated_at'])
 
@@ -261,7 +266,7 @@ def issue_equipment_service(equipment_id, borrower, issued_by, expected_return_d
             title="Equipment Issued",
             message=f"You have borrowed '{equipment.name}' ({equipment.asset_code}). Please return it by {expected_return_date.strftime('%b %d, %Y %H:%M')}.",
             notification_type=Notification.NotificationType.ISSUANCE,
-            action_url=f"/borrowings/{borrowing.pk}/"
+            action_url=f"/reservations/borrowings/{borrowing.pk}/qr/"
         )
 
         return borrowing
@@ -306,7 +311,7 @@ def return_equipment_service(borrowing_id, returned_by_custodian, condition_on_r
             title="Equipment Return Processed",
             message=f"Return of '{equipment.name}' ({equipment.asset_code}) was confirmed in condition '{condition_on_return}'. Thank you!",
             notification_type=Notification.NotificationType.RETURN,
-            action_url=f"/borrowings/{borrowing.pk}/"
+            action_url="/reservations/borrowings/"
         )
 
         return borrowing
@@ -343,7 +348,7 @@ def monitor_and_sync_overdue_borrowings():
                 title=f"URGENT: Overdue Equipment {record.equipment.asset_code}",
                 message=f"'{record.equipment.name}' was due on {record.expected_return_date.strftime('%b %d, %Y %H:%M')}. Please return it immediately to the equipment custodian.",
                 notification_type=Notification.NotificationType.OVERDUE,
-                action_url=f"/borrowings/{record.pk}/"
+                action_url=f"/reservations/borrowings/{record.pk}/qr/"
             )
 
         updated_count += 1
