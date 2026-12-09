@@ -510,10 +510,9 @@ Dashboard{% endif %}{% endblock %}
           <table class="table table-hover align-middle mb-0 small">
             <thead>
               <tr>
-                <th>Asset Code</th>
+                <th>Equipment</th>
                 <th>Borrower</th>
                 <th>Return Due</th>
-                <th>Status</th>
                 <th class="text-end">Actions</th>
               </tr>
             </thead>
@@ -521,36 +520,35 @@ Dashboard{% endif %}{% endblock %}
               {% for b in active_borrowings %}
               <tr>
                 <td>
-                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ b.equipment.asset_code }}
-                  </div>
-                  <div class="text-truncate" style="max-width: 180px;">{{ b.equipment.name }}</div>
+                  <div class="font-monospace fw-bold" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</div>
+                  <div class="fw-semibold">{{ b.equipment.name|truncatechars:32 }}</div>
                 </td>
                 <td>
                   <div class="fw-semibold">{{ b.borrower.get_full_name|default:b.borrower.username }}</div>
-                  <small class="text-muted">{{ b.borrower.department|default:"Borrower" }}</small>
                 </td>
                 <td>
                   <div class="{% if b.is_overdue %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"M d, H:i" }}</div>
-                  <small class="text-muted" style="font-size: 0.725rem;">{{ b.time_remaining_or_overdue }}</small>
-                </td>
-                <td>
-                  {% if b.status == 'Overdue' %}
-                  <span class="badge-status badge-overdue"><i class="bi bi-exclamation-circle me-1"></i>Overdue</span>
-                  {% elif b.status == 'Active' %}
-                  <span class="badge-status badge-active"><i class="bi bi-clock-history me-1"></i>Active</span>
-                  {% else %}
-                  <span class="badge-status badge-available"><i class="bi bi-check2 me-1"></i>Returned</span>
-                  {% endif %}
+                  <div class="d-flex align-items-center gap-1 flex-wrap mt-1">
+                    {% if b.status == 'Overdue' %}
+                    <span class="badge-status badge-overdue">Overdue</span>
+                    {% elif b.status == 'Active' %}
+                    <span class="badge-status badge-active">Active</span>
+                    {% else %}
+                    <span class="badge-status badge-available">Returned</span>
+                    {% endif %}
+                    <small class="text-muted" style="font-size: 0.7rem;">{{ b.time_remaining_or_overdue }}</small>
+                  </div>
                 </td>
                 <td class="text-end">
                   <div class="action-btn-group justify-content-end">
-                    <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view"
-                      data-bs-toggle="tooltip" title="Equipment Profile">
+                    <a href="{% url 'borrowing_return_qr' b.pk %}" class="btn-icon btn-icon-qr" title="Return QR Pass">
+                      <i class="bi bi-qr-code"></i>
+                    </a>
+                    <a href="{% url 'equipment_detail' b.equipment.pk %}" class="btn-icon btn-icon-view" data-bs-toggle="tooltip" title="Equipment Profile">
                       <i class="bi bi-eye"></i>
                     </a>
                     {% if is_custodian_or_admin and not b.returned_at %}
-                    <a href="{% url 'return_equipment' b.pk %}" class="btn-icon btn-icon-return"
-                      data-bs-toggle="tooltip" title="Process Return">
+                    <a href="{% url 'return_equipment' b.pk %}" class="btn-icon btn-icon-return" data-bs-toggle="tooltip" title="Process Return">
                       <i class="bi bi-box-arrow-in-down-left"></i>
                     </a>
                     {% endif %}
@@ -559,7 +557,7 @@ Dashboard{% endif %}{% endblock %}
               </tr>
               {% empty %}
               <tr>
-                <td colspan="5" class="text-center py-4 text-muted">No active borrowings currently checked out.</td>
+                <td colspan="4" class="text-center py-4 text-muted">No active borrowings currently checked out.</td>
               </tr>
               {% endfor %}
             </tbody>
