@@ -136,8 +136,7 @@ Dashboard{% endif %}{% endblock %}
               </div>
               <div class="min-w-0">
                 <div class="d-flex align-items-center gap-2 flex-wrap">
-                  <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{
-                    b.equipment.asset_code }}</span>
+                  <span class="font-monospace fw-bold small" style="color: var(--forest-green);">{{ b.equipment.asset_code }}</span>
                   {% if b.is_overdue %}
                   <span class="badge-status badge-overdue">Overdue</span>
                   {% elif b.expected_return_date.date == today_date %}
@@ -147,8 +146,7 @@ Dashboard{% endif %}{% endblock %}
                   {% endif %}
                 </div>
                 <div class="fw-semibold small text-truncate">{{ b.equipment.name }}</div>
-                <div class="text-muted" style="font-size: 0.72rem;">{{ b.time_remaining_or_overdue }} &bull; {{
-                  b.equipment.location }}</div>
+                <div class="text-muted" style="font-size: 0.72rem;">{{ b.time_remaining_or_overdue }} &bull; {{ b.equipment.location }}</div>
               </div>
             </div>
             <div class="action-btn-group flex-shrink-0">
@@ -532,8 +530,7 @@ Dashboard{% endif %}{% endblock %}
                   <small class="text-muted">{{ b.borrower.department|default:"Borrower" }}</small>
                 </td>
                 <td>
-                  <div class="{% if b.is_overdue %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"M d,
-                    H:i" }}</div>
+                  <div class="{% if b.is_overdue %}text-danger fw-bold{% endif %}">{{ b.expected_return_date|date:"M d, H:i" }}</div>
                   <small class="text-muted" style="font-size: 0.725rem;">{{ b.time_remaining_or_overdue }}</small>
                 </td>
                 <td>
