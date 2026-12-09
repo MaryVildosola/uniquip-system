@@ -6,7 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import ValidationError
 from django.core.paginator import Paginator
 from django.db.models import Q, Case, When, IntegerField
-from django.http import HttpResponseForbidden
+from django.http import HttpResponseForbidden, JsonResponse
 from django.shortcuts import render, redirect, get_object_or_404
 from django.urls import reverse
 from django.utils import timezone
@@ -358,6 +358,20 @@ def borrowing_return_qr_view(request, pk):
     buffer = io.BytesIO()
     img.save(buffer, format="PNG")
     qr_base64 = base64.b64encode(buffer.getvalue()).decode("ascii")
+
+    if request.GET.get('format') == 'json':
+        return JsonResponse({
+            'id': borrowing.pk,
+            'asset_code': borrowing.equipment.asset_code,
+            'equipment_name': borrowing.equipment.name,
+            'borrower_name': borrowing.borrower.get_full_name() or borrowing.borrower.username,
+            'expected_return_date': borrowing.expected_return_date.strftime('%b %d, %Y %H:%M'),
+            'location': borrowing.equipment.location,
+            'status': borrowing.status,
+            'is_overdue': borrowing.is_overdue,
+            'qr_base64': qr_base64,
+            'return_url': reverse('return_equipment', args=[borrowing.pk]) if request.user.is_custodian_or_admin and not borrowing.returned_at else '',
+        })
 
     return render(request, 'reservations/borrowing_qr.html', {
         'borrowing': borrowing,

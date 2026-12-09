@@ -293,6 +293,40 @@
     </div>
   </div>
 
+  <!-- Global Return QR Pass Popup Modal -->
+  <div class="modal fade" id="returnQrModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+      <div class="modal-content border-0 shadow-lg text-center" style="border-radius: 0.75rem;">
+        <div class="modal-header border-bottom py-2 px-3" style="border-color: var(--border-color) !important;">
+          <h6 class="modal-title fw-bold mb-0">
+            <i class="bi bi-qr-code me-1" style="color: var(--forest-green);"></i>Return QR Pass <span id="qrModalId"></span>
+          </h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body p-3">
+          <div id="qrModalCode" class="font-monospace fw-bold small" style="color: var(--forest-green);"></div>
+          <div id="qrModalName" class="fw-bold small mb-2"></div>
+          <div class="p-2 border rounded bg-white d-inline-block shadow-sm mb-2" style="border-color: var(--border-color) !important;">
+            <img id="qrModalImg" src="" alt="Return QR Code" style="width: 180px; height: 180px;">
+          </div>
+          <div class="p-2 bg-light rounded border text-start small" style="border-color: var(--border-color) !important; font-size: 0.75rem;">
+            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Borrower:</span><strong id="qrModalBorrower"></strong></div>
+            <div class="d-flex justify-content-between mb-1"><span class="text-muted">Due:</span><strong id="qrModalDue"></strong></div>
+            <div class="d-flex justify-content-between"><span class="text-muted">Location:</span><strong id="qrModalLocation"></strong></div>
+          </div>
+        </div>
+        <div class="modal-footer border-top py-2 px-3 justify-content-center gap-2" style="border-color: var(--border-color) !important;">
+          <button type="button" onclick="window.print()" class="btn btn-outline-forest btn-sm">
+            <i class="bi bi-printer me-1"></i>Print
+          </button>
+          <a id="qrModalReturnBtn" href="#" class="btn btn-primary btn-sm d-none">
+            <i class="bi bi-box-arrow-in-down-left me-1"></i>Return
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
   {{ reservation_equipment_choices|json_script:"reservationEquipmentData" }}
 
   {% if unread_issuance_notif %}
@@ -431,6 +465,39 @@
     const issuanceModalEl = document.getElementById('issuancePopupModal');
     if (issuanceModalEl && window.bootstrap) {
       new bootstrap.Modal(issuanceModalEl).show();
+    }
+
+    const returnQrModalEl = document.getElementById('returnQrModal');
+    if (returnQrModalEl && window.bootstrap) {
+      const qrModal = new bootstrap.Modal(returnQrModalEl);
+      document.addEventListener('click', async function(e) {
+        const link = e.target.closest('a.btn-icon-qr[href*="/borrowings/"]');
+        if (!link) return;
+        e.preventDefault();
+        try {
+          const url = link.getAttribute('href') + (link.getAttribute('href').includes('?') ? '&' : '?') + 'format=json';
+          const res = await fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+          if (!res.ok) { window.location.href = link.getAttribute('href'); return; }
+          const data = await res.json();
+          document.getElementById('qrModalId').textContent = '#' + data.id;
+          document.getElementById('qrModalCode').textContent = data.asset_code;
+          document.getElementById('qrModalName').textContent = data.equipment_name;
+          document.getElementById('qrModalImg').src = 'data:image/png;base64,' + data.qr_base64;
+          document.getElementById('qrModalBorrower').textContent = data.borrower_name;
+          document.getElementById('qrModalDue').textContent = data.expected_return_date;
+          document.getElementById('qrModalLocation').textContent = data.location;
+          const retBtn = document.getElementById('qrModalReturnBtn');
+          if (data.return_url) {
+            retBtn.href = data.return_url;
+            retBtn.classList.remove('d-none');
+          } else {
+            retBtn.classList.add('d-none');
+          }
+          qrModal.show();
+        } catch (err) {
+          window.location.href = link.getAttribute('href');
+        }
+      });
     }
   });
   </script>
