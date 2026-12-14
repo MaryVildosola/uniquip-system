@@ -162,6 +162,9 @@ MEDIA_ROOT = BASE_DIR / 'media'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
+# Companion Android/Flutter app download link (set in Render env vars)
+MOBILE_APP_DOWNLOAD_URL = os.getenv('MOBILE_APP_DOWNLOAD_URL', '')
+
 # Authentication URLs
 LOGIN_URL = 'login'
 LOGIN_REDIRECT_URL = 'dashboard'
@@ -207,7 +210,7 @@ SIMPLE_JWT = {
 
 # DRF Spectacular OpenAPI documentation settings
 SPECTACULAR_SETTINGS = {
-    'TITLE': 'University Equipment Inventory & Reservation API',
+    'TITLE': 'UniQ — University Equipment Inventory & Reservation API',
     'DESCRIPTION': 'Comprehensive REST API documentation for the University Equipment Management, QR Code scanning, reservation workflows, issuance/returns, and real-time monitoring.',
     'VERSION': '1.0.0',
     'SERVE_INCLUDE_SCHEMA': False,

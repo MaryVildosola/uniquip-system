@@ -1,4 +1,5 @@
 import csv
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
@@ -40,6 +41,7 @@ def landing_page_view(request):
         'categories_count': categories_count,
         'featured_equipment': featured_equipment,
         'categories': categories,
+        'mobile_app_download_url': settings.MOBILE_APP_DOWNLOAD_URL,
     })
 
 

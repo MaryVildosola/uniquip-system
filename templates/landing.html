@@ -5,7 +5,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>UnivEquip - University Equipment Inventory &amp; Reservation System</title>
+  <title>UniQ - University Equipment Inventory &amp; Reservation System</title>
 
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -30,7 +30,7 @@
         <div class="d-inline-flex align-items-center justify-content-center rounded-3 text-white shadow-sm" style="width: 36px; height: 36px; background-color: var(--forest-green);">
           <i class="bi bi-mortarboard-fill fs-5"></i>
         </div>
-        <span class="fw-bold fs-5 text-dark" style="letter-spacing: -0.02em;">UnivEquip</span>
+        <span class="fw-bold fs-5 text-dark" style="letter-spacing: -0.02em;">UniQ</span>
       </a>
 
       <!-- Center: 3 Simple Single-Line Links -->
@@ -104,16 +104,28 @@
         <a href="{% url 'dashboard' %}" class="btn btn-cta px-4 py-2 fs-6">
           <i class="bi bi-grid-1x2-fill me-2"></i> Open Dashboard
         </a>
-        <a href="#mobile-app" class="btn btn-outline-secondary px-4 py-2 fs-6 fw-semibold">
-          <i class="bi bi-phone me-1"></i> Get the Mobile App
+        {% if mobile_app_download_url %}
+        <a href="{{ mobile_app_download_url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary px-4 py-2 fs-6 fw-semibold">
+          <i class="bi bi-download me-1"></i> Download App
         </a>
+        {% else %}
+        <a href="#mobile-app" class="btn btn-outline-secondary px-4 py-2 fs-6 fw-semibold">
+          <i class="bi bi-download me-1"></i> Download App
+        </a>
+        {% endif %}
         {% else %}
         <a href="#catalog" class="btn btn-cta px-4 py-2 fs-6">
           <i class="bi bi-box-seam me-2"></i> Browse Equipment
         </a>
-        <a href="#mobile-app" class="btn btn-outline-secondary px-4 py-2 fs-6 fw-semibold">
-          <i class="bi bi-phone me-1"></i> Get the Mobile App
+        {% if mobile_app_download_url %}
+        <a href="{{ mobile_app_download_url }}" target="_blank" rel="noopener" class="btn btn-outline-secondary px-4 py-2 fs-6 fw-semibold">
+          <i class="bi bi-download me-1"></i> Download App
         </a>
+        {% else %}
+        <a href="#mobile-app" class="btn btn-outline-secondary px-4 py-2 fs-6 fw-semibold">
+          <i class="bi bi-download me-1"></i> Download App
+        </a>
+        {% endif %}
         <a href="{% url 'register' %}" class="btn btn-outline-forest px-4 py-2 fs-6 fw-semibold d-none d-sm-inline-flex">
           Register
         </a>
@@ -301,7 +313,7 @@
           </h2>
 
           <p class="text-muted mb-4" style="line-height: 1.6;">
-            Use the UnivEquip companion mobile app to scan physical equipment labels, show digital passes at pickup, and get instant reminders before items are due.
+            Use the UniQ companion mobile app to scan physical equipment labels, show digital passes at pickup, and get instant reminders before items are due.
           </p>
 
           <ul class="role-bullet-list mb-4">
@@ -319,10 +331,16 @@
             </li>
           </ul>
 
-          <div class="d-flex align-items-center gap-3">
+          <div class="d-flex align-items-center gap-3 flex-wrap">
+            {% if mobile_app_download_url %}
+            <a href="{{ mobile_app_download_url }}" target="_blank" rel="noopener" class="btn btn-forest px-4 py-2 fw-semibold">
+              <i class="bi bi-download me-2"></i>Download Android App
+            </a>
+            {% else %}
             <a href="{% url 'login' %}" class="btn btn-forest px-4 py-2 fw-semibold">
               Get Started on Mobile
             </a>
+            {% endif %}
             <span class="text-muted small">Available for Android devices</span>
           </div>
         </div>
@@ -349,7 +367,7 @@
                   <!-- App Header -->
                   <div class="d-flex justify-content-between align-items-center mb-2 px-1">
                     <div>
-                      <small class="text-secondary" style="font-size: 0.65rem;">UnivEquip Mobile</small>
+                      <small class="text-secondary" style="font-size: 0.65rem;">UniQ Mobile</small>
                       <div class="fw-bold text-white small">Borrower Scanner</div>
                     </div>
                     <div class="rounded-circle d-flex align-items-center justify-content-center text-white" style="width: 26px; height: 26px; background: var(--forest-green); font-size: 0.7rem; font-weight: 700;">
@@ -423,7 +441,7 @@
         <div class="d-inline-flex align-items-center justify-content-center rounded-2 text-white" style="width: 24px; height: 24px; background-color: var(--forest-green); font-size: 0.75rem;">
           <i class="bi bi-mortarboard-fill"></i>
         </div>
-        <span class="fw-bold text-dark">UnivEquip</span>
+        <span class="fw-bold text-dark">UniQ</span>
         <span class="text-muted small">&copy; 2026 University Equipment System</span>
       </div>
 
